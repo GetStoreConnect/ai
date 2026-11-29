@@ -123,8 +123,10 @@ tags, JSON-LD, and email content.
 - Server-side logic (redirects, gating, capturing extra fields, `{% update %}`) belongs in a
   controller template's `before` / `after` / `final` phase. Outside a controller template the
   action tags do nothing at all and report nothing.
-- `{% update %}` writes only fields that have an editable Custom Data Mapping. It cannot
-  write standard or managed-package fields.
+- `{% update %}` writes only fields that have an editable Custom Data Mapping. Custom,
+  standard and managed-package fields can all be written once mapped Read/Write. Use the
+  `account` form, not `{% update %}`, for a customer's username, email, name, phone,
+  password and addresses.
 - Writes reach Salesforce asynchronously. Verify the Salesforce value and the visible
   storefront result after propagation, not immediately.
 

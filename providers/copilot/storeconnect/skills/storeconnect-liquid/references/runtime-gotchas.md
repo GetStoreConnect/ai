@@ -349,7 +349,7 @@ the page.
 
 ## Writes that silently do nothing
 
-`{% update %}` has four preconditions. Miss the first, third or fourth and it is a no-op with
+`{% update %}` has three preconditions. Miss the first or third and it is a no-op with
 no page-visible error. Miss the second with a standard-object record and it raises a Liquid
 error.
 
@@ -359,9 +359,8 @@ error.
    object can be updated directly. A record on a standard object must be cast to the matching Drop
    first.
 3. The field must have a Custom Data Mapping that is marked editable. A missing or read-only
-   mapping logs a Console warning and returns.
-4. Only Custom Data Mapping fields can be written. Standard and managed-package fields
-   cannot be set from Liquid.
+   mapping logs a Console warning and returns. Custom, standard and managed-package fields
+   are all writable once mapped Read/Write.
 
 ```liquid
 {%- comment -%} Broken: a Product2 query record is not a Drop, so the tag raises a Liquid error {%- endcomment -%}
