@@ -8,15 +8,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://{store_domain}/mcp",
-      "variables": {
-        "store_domain": {
-          "description": "StoreConnect store address, without a scheme: the store hostname, followed by the store's path where several stores share one domain.",
-          "placeholder": "store.example.com",
-          "format": "string",
-          "isRequired": true
-        }
-      }
+      "url": "https://mcp.storeconnect.com"
     }
   ]
 }

@@ -43,7 +43,7 @@ const PROVIDERS = {
     packageRoot: "providers/antigravity/storeconnect",
     skillRoot: "providers/antigravity/storeconnect/skills",
     manifest: "providers/antigravity/storeconnect/plugin.json",
-    entries: ["LICENSE", "README.md", "plugin.json", "skills"],
+    entries: ["LICENSE", "README.md", "mcp_config.json", "plugin.json", "skills"],
   },
   claude: {
     packageRoot: "providers/claude/storeconnect",
@@ -51,7 +51,7 @@ const PROVIDERS = {
     manifest: "providers/claude/storeconnect/.claude-plugin/plugin.json",
     // `assets` holds the icon for the Anthropic directory listing, which the
     // directory reads from a file inside the plugin rather than a hosted URL.
-    entries: [".claude-plugin", "LICENSE", "README.md", "agents", "assets", "commands", "skills"],
+    entries: [".claude-plugin", ".mcp.json", "LICENSE", "README.md", "agents", "assets", "commands", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.md`),
     commands: EXPECTED_COMMANDS.map((name) => `${name}.md`),
   },
@@ -59,13 +59,13 @@ const PROVIDERS = {
     packageRoot: "providers/codex/storeconnect",
     skillRoot: "providers/codex/storeconnect/skills",
     manifest: "providers/codex/storeconnect/.codex-plugin/plugin.json",
-    entries: [".codex-plugin", "LICENSE", "README.md", "skills"],
+    entries: [".codex-plugin", ".mcp.json", "LICENSE", "README.md", "skills"],
   },
   copilot: {
     packageRoot: "providers/copilot/storeconnect",
     skillRoot: "providers/copilot/storeconnect/skills",
     manifest: "providers/copilot/storeconnect/plugin.json",
-    entries: ["LICENSE", "README.md", "agents", "plugin.json", "skills"],
+    entries: [".mcp.json", "LICENSE", "README.md", "agents", "plugin.json", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.agent.md`),
   },
   cursor: {
@@ -75,7 +75,7 @@ const PROVIDERS = {
     // `assets` holds the Marketplace listing logo. Cursor and Claude are the
     // only packages carrying one, because they are the only hosts that ask for
     // a committed file rather than a hosted URL.
-    entries: [".cursor-plugin", "LICENSE", "README.md", "agents", "assets", "commands", "skills"],
+    entries: [".cursor-plugin", "LICENSE", "README.md", "agents", "assets", "commands", "mcp.json", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.md`),
     commands: EXPECTED_COMMANDS.map((name) => `${name}.md`),
   },
@@ -86,16 +86,15 @@ const PROVIDERS = {
     entries: ["GEMINI.md", "LICENSE", "README.md", "agents", "gemini-extension.json", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.md`),
   },
-  // Kiro is not a plugin host. Its unit of distribution is a Power — a top-level
-  // POWER.md with frontmatter, optionally beside steering docs and an MCP config.
-  // We ship the lightweight form: one POWER.md that points at the portable
-  // skills tree, rather than restating 13 skills as steering documents that would
-  // then drift from the canonical source.
+  // A Kiro power in the Agent Plugins format: plugin.json at the root, skills/
+  // beside it, and mcp.json for the connection. The package moved from the
+  // older POWER.md format, which Kiro still loads, because installing it in
+  // that form brought neither the skills nor the connection.
   kiro: {
     packageRoot: "providers/kiro/storeconnect",
-    skillRoot: "providers/kiro/storeconnect/.kiro/skills",
-    entries: [".kiro", "LICENSE", "POWER.md", "README.md"],
-    power: "providers/kiro/storeconnect/POWER.md",
+    skillRoot: "providers/kiro/storeconnect/skills",
+    manifest: "providers/kiro/storeconnect/plugin.json",
+    entries: ["LICENSE", "README.md", "mcp.json", "plugin.json", "skills"],
   },
   // Grok Build is a real plugin host. xAI's catalog scanner reads skills/,
   // commands/ and agents/ off the plugin root and accepts the manifest at
@@ -105,7 +104,7 @@ const PROVIDERS = {
     packageRoot: "providers/grok/storeconnect",
     skillRoot: "providers/grok/storeconnect/skills",
     manifest: "providers/grok/storeconnect/.grok-plugin/plugin.json",
-    entries: [".grok-plugin", "LICENSE", "README.md", "agents", "commands", "skills"],
+    entries: [".grok-plugin", ".mcp.json", "LICENSE", "README.md", "agents", "commands", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.md`),
     commands: EXPECTED_COMMANDS.map((name) => `${name}.md`),
   },
@@ -149,6 +148,94 @@ const MCP_TEMPLATE_FILES = [
 
 const STORECONNECT_MCP_DESCRIPTION =
   "Build and manage a StoreConnect store: content, catalog, navigation, media, and themes.";
+
+const STORECONNECT_MCP_ADDRESS = "https://mcp.storeconnect.com";
+const STORECONNECT_MCP_HOST = "mcp.storeconnect.com";
+const AGENT_PLUGINS_MANIFEST_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+
+// Every place a StoreConnect MCP server may be declared, one entry per provider
+// package. Each product documents its own file name and server shape, so the
+// table pins where the declaration lives, which key carries the address, and
+// the exact server object, instead of one helper per provider.
+//
+//   file     A standalone file at the package root. It must appear in the
+//            package inventory and be unignored by name in .gitignore, because
+//            the generic MCP-configuration ignore rules would otherwise leave it
+//            out of every commit.
+//   inline   The declaration is the `mcpServers` object of the package manifest.
+//   pointer  The value the manifest's `mcpServers` field must hold, for products
+//            that read the file only when the manifest names it.
+//   document The whole expected file, when it carries more than `mcpServers`.
+//
+// Each declaration names only the storeconnect server at the exact address, with
+// no OAuth block: every product here discovers sign-in from the server itself.
+const STORECONNECT_MCP_DECLARATIONS = [
+  {
+    provider: "antigravity",
+    file: "providers/antigravity/storeconnect/mcp_config.json",
+    urlKey: "serverUrl",
+    servers: { storeconnect: { serverUrl: STORECONNECT_MCP_ADDRESS } },
+  },
+  {
+    provider: "claude",
+    file: "providers/claude/storeconnect/.mcp.json",
+    urlKey: "url",
+    servers: { storeconnect: { type: "http", url: STORECONNECT_MCP_ADDRESS } },
+  },
+  {
+    provider: "codex",
+    file: "providers/codex/storeconnect/.mcp.json",
+    urlKey: "url",
+    servers: { storeconnect: { type: "http", url: STORECONNECT_MCP_ADDRESS } },
+    // Codex imports a root .mcp.json only when the manifest points at it.
+    pointer: "./.mcp.json",
+  },
+  {
+    provider: "copilot",
+    file: "providers/copilot/storeconnect/.mcp.json",
+    urlKey: "url",
+    // Copilot CLI documents type, url and tools as required for a remote server.
+    servers: { storeconnect: { type: "http", url: STORECONNECT_MCP_ADDRESS, tools: ["*"] } },
+    pointer: ".mcp.json",
+  },
+  {
+    provider: "cursor",
+    file: "providers/cursor/storeconnect/mcp.json",
+    urlKey: "url",
+    servers: { storeconnect: { url: STORECONNECT_MCP_ADDRESS } },
+  },
+  {
+    provider: "gemini",
+    file: "providers/gemini/storeconnect/gemini-extension.json",
+    inline: true,
+    // httpUrl selects streamable HTTP; url would select the legacy SSE transport.
+    urlKey: "httpUrl",
+    servers: { storeconnect: { httpUrl: STORECONNECT_MCP_ADDRESS } },
+  },
+  {
+    provider: "grok",
+    file: "providers/grok/storeconnect/.mcp.json",
+    urlKey: "url",
+    servers: { storeconnect: { type: "http", url: STORECONNECT_MCP_ADDRESS } },
+  },
+  {
+    provider: "kiro",
+    file: "providers/kiro/storeconnect/mcp.json",
+    urlKey: "url",
+    // The Agent Plugins schema is closed: no autoApprove, disabled or oauth.
+    document: {
+      $schema: AGENT_PLUGINS_MCP_SCHEMA,
+      mcpServers: { storeconnect: { type: "streamable-http", url: STORECONNECT_MCP_ADDRESS } },
+    },
+  },
+];
+const STORECONNECT_MCP_DECLARATION_FILES = STORECONNECT_MCP_DECLARATIONS.filter(
+  (declaration) => !declaration.inline,
+).map((declaration) => declaration.file);
+// File names that hold MCP client configuration in some product. Outside the
+// declarations above, a file with one of these names is refused anywhere.
+const MCP_CONFIGURATION_BASENAMES = new Set([".mcp.json", "mcp.json", "mcp_config.json"]);
 
 function relative(filePath) {
   return path.relative(ROOT, filePath).split(path.sep).join("/") || ".";
@@ -641,7 +728,7 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
     const claudeRoot = path.dirname(path.dirname(filePath));
     validateListingIcon(`${claudeRoot}/assets/icon.png`, filePath);
   } else if (providerName === "codex") {
-    assertExactKeys(manifest, [...common, "skills", "interface"], filePath, "Codex manifest");
+    assertExactKeys(manifest, [...common, "skills", "mcpServers", "interface"], filePath, "Codex manifest");
     validateAuthorShape(manifest.author, filePath, true);
     requireExactString(manifest, "skills", "./skills/", filePath);
     const interfaceFields = requireObject(manifest, "interface", filePath);
@@ -657,7 +744,7 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
       requireStringArray(interfaceFields, "defaultPrompt", filePath);
     }
   } else if (providerName === "copilot") {
-    assertExactKeys(manifest, [...common, "category", "agents", "skills"], filePath, "Copilot manifest");
+    assertExactKeys(manifest, [...common, "category", "agents", "skills", "mcpServers"], filePath, "Copilot manifest");
     validateAuthorShape(manifest.author, filePath, true);
     requireString(manifest, "category", filePath);
     requireExactString(manifest, "agents", "./agents/", filePath);
@@ -695,7 +782,7 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
   } else if (providerName === "gemini") {
     assertExactKeys(
       manifest,
-      ["name", "version", "description", "contextFileName"],
+      ["name", "version", "description", "contextFileName", "mcpServers"],
       filePath,
       "Gemini manifest",
     );
@@ -707,6 +794,12 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
     // third-party example in that repo declares none either. Adding them would
     // be redundant and would drift from the directories the renderer writes.
     assertExactKeys(manifest, common, filePath, "Grok manifest");
+    validateAuthorShape(manifest.author, filePath, true);
+  } else if (providerName === "kiro") {
+    // The Agent Plugins 1.0.0 manifest schema is closed and requires $schema.
+    // It has no displayName, so the power carries none.
+    assertExactKeys(manifest, ["$schema", ...common], filePath, "Kiro manifest");
+    requireExactString(manifest, "$schema", AGENT_PLUGINS_MANIFEST_SCHEMA, filePath);
     validateAuthorShape(manifest.author, filePath, true);
   } else if (providerName === "antigravity") {
     assertExactKeys(
@@ -720,6 +813,139 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
   }
   if (!["antigravity", "gemini"].includes(providerName)) {
     requireStringArray(manifest, "keywords", filePath);
+  }
+}
+
+function storeConnectMcpAddressProblem(value) {
+  if (value === STORECONNECT_MCP_ADDRESS) return null;
+  if (typeof value !== "string") return "is missing or not a string";
+  if (/\$|[{}<>]/.test(value)) return "contains a variable or placeholder";
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return "is not a valid URL";
+  }
+  if (url.protocol !== "https:") return "must use https";
+  if (url.username !== "" || url.password !== "") return "must not contain credentials";
+  if (url.hostname !== STORECONNECT_MCP_HOST) return `has host ${url.hostname}, not ${STORECONNECT_MCP_HOST}`;
+  if (url.port !== "" || /:\d/.test(value.slice("https://".length))) return "must not set a port";
+  if (url.search !== "" || value.includes("?")) return "must not contain a query";
+  if (url.hash !== "" || value.includes("#")) return "must not contain a fragment";
+  if (url.pathname !== "/" || value.endsWith("/")) return "must have no path, not even a trailing slash";
+  return "differs from the exact address";
+}
+
+function assertStoreConnectMcpAddress(value, filePath, label) {
+  const problem = storeConnectMcpAddressProblem(value);
+  if (problem) {
+    addFinding(filePath, `${label} ${problem}; it must be exactly ${STORECONNECT_MCP_ADDRESS}`);
+  }
+}
+
+function validateStoreConnectMcpDeclarations() {
+  const declared = new Map();
+  for (const declaration of STORECONNECT_MCP_DECLARATIONS) {
+    declared.set(declaration.provider, (declared.get(declaration.provider) ?? 0) + 1);
+  }
+  for (const providerName of Object.keys(PROVIDERS)) {
+    if (declared.get(providerName) !== 1) {
+      addFinding(
+        PROVIDERS[providerName].packageRoot,
+        `every provider package must declare the StoreConnect connection exactly once; found ${declared.get(providerName) ?? 0}`,
+      );
+    }
+  }
+
+  for (const declaration of STORECONNECT_MCP_DECLARATIONS) {
+    const provider = PROVIDERS[declaration.provider];
+    if (!provider) {
+      addFinding(declaration.file, `declaration names unknown provider ${JSON.stringify(declaration.provider)}`);
+      continue;
+    }
+    const where = declaration.inline ? provider.manifest : declaration.file;
+    if (declaration.inline && declaration.file !== provider.manifest) {
+      addFinding(declaration.file, "an inline declaration must live in the provider manifest");
+    }
+    if (!declaration.inline) {
+      if (path.posix.dirname(declaration.file) !== provider.packageRoot) {
+        addFinding(declaration.file, `declaration must sit at the root of ${provider.packageRoot}`);
+      }
+      const fileName = path.posix.basename(declaration.file);
+      if (!provider.entries.includes(fileName)) {
+        addFinding(provider.packageRoot, `package inventory must list the StoreConnect MCP declaration ${fileName}`);
+      }
+    }
+
+    const document = readJson(where);
+    if (!document) continue;
+    assertStoreConnectMcpAddress(
+      document?.mcpServers?.storeconnect?.[declaration.urlKey],
+      where,
+      `declared storeconnect server ${declaration.urlKey}`,
+    );
+    const actual = declaration.inline ? document.mcpServers : document;
+    const expected = declaration.inline
+      ? declaration.servers
+      : declaration.document ?? { mcpServers: declaration.servers };
+    if (!isDeepStrictEqual(actual, expected)) {
+      addFinding(
+        where,
+        `must declare only the storeconnect server, exactly ${JSON.stringify(expected)}, with no OAuth block, headers, credentials, variables, or other servers`,
+      );
+    }
+
+    if (declaration.pointer) {
+      const manifest = readJson(provider.manifest);
+      if (manifest) requireExactString(manifest, "mcpServers", declaration.pointer, provider.manifest);
+    }
+  }
+}
+
+// A declaration outside the table is refused wherever it appears: a manifest
+// that inlines a server, a marketplace entry that adds one, or any other JSON
+// file with an `mcpServers` key. The templates are renamed client starting
+// points, checked for their exact shape by validateMcpTemplates.
+function validateMcpServersOnlyWhereDeclared() {
+  const allowed = new Set([
+    ...STORECONNECT_MCP_DECLARATION_FILES,
+    ...STORECONNECT_MCP_DECLARATIONS.filter((declaration) => declaration.pointer || declaration.inline).map(
+      (declaration) => PROVIDERS[declaration.provider]?.manifest,
+    ),
+    ...MCP_TEMPLATE_FILES.filter((name) => name.endsWith(".json")).map((name) => `templates/mcp/${name}`),
+  ]);
+
+  function hasMcpServersBelowTop(value, depth) {
+    if (!value || typeof value !== "object") return false;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "mcpServers" && depth > 0) return true;
+      if (hasMcpServersBelowTop(child, depth + 1)) return true;
+    }
+    return false;
+  }
+
+  for (const entry of walk(".")) {
+    if (!entry.stat.isFile()) continue;
+    const repoPath = relative(entry.path);
+    if (repoPath.endsWith(".toml")) {
+      const text = fs.readFileSync(entry.path, "utf8");
+      if (!repoPath.startsWith("templates/mcp/") && /^\s*\[\s*mcp_servers\b/m.test(text)) {
+        addFinding(repoPath, "declares an MCP server outside the approved StoreConnect declarations");
+      }
+      continue;
+    }
+    if (!repoPath.endsWith(".json")) continue;
+    let document;
+    try {
+      document = JSON.parse(fs.readFileSync(entry.path, "utf8"));
+    } catch {
+      continue;
+    }
+    if (!document || typeof document !== "object") continue;
+    const atTop = Object.hasOwn(document, "mcpServers");
+    if ((atTop && !allowed.has(repoPath)) || hasMcpServersBelowTop(document, 0)) {
+      addFinding(repoPath, "declares an MCP server outside the approved StoreConnect declarations");
+    }
   }
 }
 
@@ -739,37 +965,30 @@ function validateRegistryServer() {
     remotes: [
       {
         type: "streamable-http",
-        url: "https://{store_domain}/mcp",
-        variables: {
-          store_domain: {
-            description:
-              "StoreConnect store address, without a scheme: the store hostname, followed by the store's path where several stores share one domain.",
-            placeholder: "store.example.com",
-            format: "string",
-            isRequired: true,
-          },
-        },
+        url: STORECONNECT_MCP_ADDRESS,
       },
     ],
   };
 
+  assertStoreConnectMcpAddress(server?.remotes?.[0]?.url, filePath, "remote url");
   if (!isDeepStrictEqual(server, expected)) {
     addFinding(
       filePath,
-      "Registry metadata must exactly match the approved managed streamable-HTTP server shape; packages, repository, headers, and unknown fields are not allowed",
+      "Registry metadata must exactly match the approved managed streamable-HTTP server shape; packages, repository, headers, variables, and unknown fields are not allowed",
     );
   }
 }
 
-function assertExactMcpJson(filePath, expected, label) {
+function assertExactMcpJson(filePath, expected, label, urlKey) {
   const document = readJson(filePath);
-  if (document && !isDeepStrictEqual(document, expected)) {
+  if (!document) return;
+  assertStoreConnectMcpAddress(document?.mcpServers?.storeconnect?.[urlKey], filePath, `${label} ${urlKey}`);
+  if (!isDeepStrictEqual(document, expected)) {
     addFinding(filePath, `${label} must exactly match the approved OAuth-safe provider-native shape`);
   }
 }
 
-function validateCodexMcpTemplate() {
-  const filePath = "templates/mcp/codex.config.toml";
+function validateTomlMcpTemplate(filePath, label) {
   const text = readText(filePath);
   if (text === null) return;
   const activeLines = text
@@ -778,32 +997,12 @@ function validateCodexMcpTemplate() {
     .filter((line) => line && !line.startsWith("#"));
   const expectedActiveLines = [
     "[mcp_servers.storeconnect]",
-    'url = "https://store.example.com/mcp"',
+    `url = "${STORECONNECT_MCP_ADDRESS}"`,
   ];
   if (!isDeepStrictEqual(activeLines, expectedActiveLines)) {
     addFinding(
       filePath,
-      "Codex template must contain only the StoreConnect MCP block and reserved example URL as active TOML",
-    );
-  }
-}
-
-function validateGrokMcpTemplate() {
-  const filePath = "templates/mcp/grok.config.toml";
-  const text = readText(filePath);
-  if (text === null) return;
-  const activeLines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"));
-  const expectedActiveLines = [
-    "[mcp_servers.storeconnect]",
-    'url = "https://store.example.com/mcp"',
-  ];
-  if (!isDeepStrictEqual(activeLines, expectedActiveLines)) {
-    addFinding(
-      filePath,
-      "Grok template must contain only the StoreConnect MCP block and reserved example URL as active TOML",
+      `${label} template must contain only the StoreConnect MCP block and the StoreConnect connection address as active TOML`,
     );
   }
 }
@@ -812,93 +1011,40 @@ function validateMcpTemplates() {
   const root = "templates/mcp";
   assertExactEntries(root, MCP_TEMPLATE_FILES);
 
-  assertExactMcpJson(
-    `${root}/antigravity.mcp-config.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          serverUrl: "https://store.example.com/mcp",
-        },
+  const jsonTemplates = [
+    ["antigravity.mcp-config.json", "Antigravity MCP template", "serverUrl", { serverUrl: STORECONNECT_MCP_ADDRESS }],
+    ["claude-code.mcp.json", "Claude Code MCP template", "url", { type: "http", url: STORECONNECT_MCP_ADDRESS }],
+    ["cursor.mcp.json", "Cursor MCP template", "url", { url: STORECONNECT_MCP_ADDRESS }],
+    ["gemini.settings.json", "Gemini CLI MCP template", "httpUrl", { httpUrl: STORECONNECT_MCP_ADDRESS }],
+    [
+      "copilot.mcp-config.json",
+      "GitHub Copilot CLI MCP template",
+      "url",
+      { type: "http", url: STORECONNECT_MCP_ADDRESS, tools: ["*"] },
+    ],
+    [
+      "kiro.mcp.json",
+      "Kiro MCP template",
+      "url",
+      { url: STORECONNECT_MCP_ADDRESS, disabled: false, autoApprove: [] },
+    ],
+    [
+      "agentforce-vibes.mcp.json",
+      "Agentforce Vibes MCP template",
+      "url",
+      {
+        description: "StoreConnect — Store & Website Builder tools for the explicitly selected client store",
+        type: "streamable-http",
+        url: STORECONNECT_MCP_ADDRESS,
+        autoApprove: [],
       },
-    },
-    "Antigravity MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/claude-code.mcp.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          type: "http",
-          url: "${STORECONNECT_MCP_URL}",
-        },
-      },
-    },
-    "Claude Code MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/cursor.mcp.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          url: "${env:STORECONNECT_MCP_URL}",
-        },
-      },
-    },
-    "Cursor MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/gemini.settings.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          httpUrl: "${STORECONNECT_MCP_URL}",
-        },
-      },
-    },
-    "Gemini CLI MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/copilot.mcp-config.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          type: "http",
-          url: "https://store.example.com/mcp",
-          tools: ["*"],
-        },
-      },
-    },
-    "GitHub Copilot CLI MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/kiro.mcp.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          url: "https://store.example.com/mcp",
-          disabled: false,
-          autoApprove: [],
-        },
-      },
-    },
-    "Kiro MCP template",
-  );
-  assertExactMcpJson(
-    `${root}/agentforce-vibes.mcp.json`,
-    {
-      mcpServers: {
-        storeconnect: {
-          description: "StoreConnect — Store & Website Builder tools for the explicitly selected client store",
-          type: "streamable-http",
-          url: "${STORECONNECT_MCP_URL}",
-          autoApprove: [],
-        },
-      },
-    },
-    "Agentforce Vibes MCP template",
-  );
-  validateCodexMcpTemplate();
-  validateGrokMcpTemplate();
+    ],
+  ];
+  for (const [fileName, label, urlKey, server] of jsonTemplates) {
+    assertExactMcpJson(`${root}/${fileName}`, { mcpServers: { storeconnect: server } }, label, urlKey);
+  }
+  validateTomlMcpTemplate(`${root}/codex.config.toml`, "Codex");
+  validateTomlMcpTemplate(`${root}/grok.config.toml`, "Grok");
 
   const readmePath = `${root}/README.md`;
   const readme = readText(readmePath);
@@ -911,17 +1057,32 @@ function validateMcpTemplates() {
   for (const requiredText of [
     "These files are non-secret starting points",
     "Antigravity requires the `serverUrl` key",
-    "STORECONNECT_MCP_URL",
-    "store.example.com",
+    STORECONNECT_MCP_ADDRESS,
     "Every template contains connection details only",
     "administrator-approved credential interface",
-    "private client or partner implementation repository",
-    "Public examples must use",
     "Credentials must never be committed",
     "`autoApprove` empty",
   ]) {
     if (!readme.includes(requiredText)) {
       addFinding(readmePath, `MCP template README is missing required guidance: ${JSON.stringify(requiredText)}`);
+    }
+  }
+}
+
+function validateStoreConnectMcpAddressMentions() {
+  const pattern = /mcp\.storeconnect\.com(?:[/?#]|:\d)/i;
+  for (const entry of walk(".")) {
+    if (!entry.stat.isFile()) continue;
+    const buffer = fs.readFileSync(entry.path);
+    if (!looksText(buffer)) continue;
+    const lines = buffer.toString("utf8").split(/\r?\n/);
+    for (let index = 0; index < lines.length; index += 1) {
+      if (pattern.test(lines[index])) {
+        addFinding(
+          entry.path,
+          `line ${index + 1} adds a path, port, query, or fragment to the StoreConnect connection address; use exactly ${STORECONNECT_MCP_ADDRESS}`,
+        );
+      }
     }
   }
 }
@@ -1328,9 +1489,28 @@ function validateRepositoryIgnorePolicy() {
     "**/.cursor/mcp.json",
     "**/.kiro/settings/mcp.json",
     "**/.agents/mcp_config.json",
+    "mcp.json",
+    "mcp_config.json",
   ]) {
     if (!rules.has(requiredRule)) {
       addFinding(filePath, `missing required local-only rule ${JSON.stringify(requiredRule)}`);
+    }
+  }
+  // Each declaration needs its own negation, after the rule that ignores its
+  // file name; a negation that comes first is overridden and the file is
+  // silently left out of commits.
+  const orderedRules = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
+  for (const declarationFile of STORECONNECT_MCP_DECLARATION_FILES) {
+    const negation = `!/${declarationFile}`;
+    const negationIndex = orderedRules.lastIndexOf(negation);
+    const ignoreIndex = orderedRules.lastIndexOf(path.posix.basename(declarationFile));
+    if (negationIndex === -1) {
+      addFinding(filePath, `missing required rule ${JSON.stringify(negation)}; without it the StoreConnect MCP declaration is never committed`);
+    } else if (negationIndex < ignoreIndex) {
+      addFinding(filePath, `rule ${JSON.stringify(negation)} must come after the rule that ignores its file name`);
     }
   }
   if (rules.has("!templates/**")) {
@@ -1344,12 +1524,14 @@ function isApprovedMcpHostname(hostname) {
   return new Set([
     "antigravity.google",
     "claude.ai",
+    "code.claude.com",
     "developer.salesforce.com",
     "support.claude.com",
     "github.com",
     // Kiro's own product domain, where a Power is submitted. Same class as the
     // other vendor domains here, not a customer store.
     "kiro.dev",
+    STORECONNECT_MCP_HOST,
     "modelcontextprotocol.io",
     "static.modelcontextprotocol.io",
     "storeconnect.com",
@@ -1369,7 +1551,6 @@ function validateMcpMaterialSafety() {
   }
   for (const provider of Object.values(PROVIDERS)) {
     scopedFiles.add(`${provider.packageRoot}/README.md`);
-    if (provider.power) scopedFiles.add(provider.power);
   }
 
   const urlPattern = /https?:\/\/([^\s`"'()/]+)/gi;
@@ -1420,73 +1601,6 @@ function validateMcpMaterialSafety() {
   }
 }
 
-/**
- * Validates a Kiro Power.
- *
- * Kiro documents no schema — kirodotdev/powers only checks that a pull request
- * adds a top-level POWER.md — so the shape here is taken from the Powers that
- * repository actually ships. Every one of them carries the same five quoted
- * frontmatter fields, and the registry listing reads them, so a missing field is
- * a broken submission rather than a cosmetic omission.
- *
- * Deliberately does not use parseFrontmatter(): Power frontmatter quotes its
- * scalars and uses a JSON-style array for keywords, neither of which the skill
- * and agent frontmatter rules permit.
- */
-function validateKiroPower(filePath) {
-  const text = readText(filePath);
-  if (text === null) {
-    addFinding(filePath, "Kiro Power is missing");
-    return;
-  }
-
-  const lines = text.split(/\r?\n/);
-  if (lines[0] !== "---") {
-    addFinding(filePath, "Power must start with an exact --- frontmatter delimiter");
-    return;
-  }
-  const end = lines.indexOf("---", 1);
-  if (end === -1) {
-    addFinding(filePath, "Power frontmatter has no closing delimiter");
-    return;
-  }
-
-  const fields = new Map();
-  for (const line of lines.slice(1, end)) {
-    if (!line.trim()) continue;
-    const match = /^([A-Za-z][A-Za-z0-9]*):\s*(.+)$/.exec(line);
-    if (!match) {
-      addFinding(filePath, `Power frontmatter line is not a single-line key: ${JSON.stringify(line)}`);
-      continue;
-    }
-    if (fields.has(match[1])) addFinding(filePath, `duplicate Power frontmatter key ${match[1]}`);
-    fields.set(match[1], match[2].trim());
-  }
-
-  for (const key of ["name", "displayName", "description", "keywords", "author"]) {
-    if (!fields.has(key)) addFinding(filePath, `Power frontmatter is missing required field ${key}`);
-  }
-  for (const key of [...fields.keys()]) {
-    if (!["name", "displayName", "description", "keywords", "author"].includes(key)) {
-      addFinding(filePath, `unexpected Power frontmatter field ${key}`);
-    }
-  }
-
-  const name = fields.get("name");
-  if (name !== undefined && name !== '"storeconnect"') {
-    addFinding(filePath, `Power name must be "storeconnect", found ${name}`);
-  }
-
-  const keywords = fields.get("keywords");
-  if (keywords !== undefined && !/^\[.*\]$/.test(keywords)) {
-    addFinding(filePath, "Power keywords must be a single-line JSON-style array");
-  }
-
-  if (text.slice(text.indexOf("---", 4)).trim() === "---") {
-    addFinding(filePath, "Power has frontmatter but no body");
-  }
-}
-
 function validateNoResolvedMcpConfigs() {
   const forbiddenSuffixes = [
     "/.agents/mcp_config.json",
@@ -1499,11 +1613,13 @@ function validateNoResolvedMcpConfigs() {
     "/.grok/config.toml",
   ];
 
+  const declarationFiles = new Set(STORECONNECT_MCP_DECLARATION_FILES.map((file) => file.toLowerCase()));
   for (const entry of walk(".")) {
     if (!entry.stat.isFile() && !entry.stat.isSymbolicLink()) continue;
     const repoPath = relative(entry.path).toLowerCase();
+    if (declarationFiles.has(repoPath) && entry.stat.isFile()) continue;
     const rootedPath = `/${repoPath}`;
-    if (path.posix.basename(repoPath) === ".mcp.json" || forbiddenSuffixes.some((suffix) => rootedPath.endsWith(suffix))) {
+    if (MCP_CONFIGURATION_BASENAMES.has(path.posix.basename(repoPath)) || forbiddenSuffixes.some((suffix) => rootedPath.endsWith(suffix))) {
       addFinding(
         entry.path,
         "resolved local MCP client configuration is not allowed; keep only the non-secret renamed files under templates/mcp",
@@ -1541,6 +1657,7 @@ function validatePublicReleaseBoundary() {
     /["']tools["']\s*:\s*\[\s*["']\*["']\s*\]|--tools(?:=|\s+)["']?\*["']?/i;
   const copilotWildcardAllowlist = new Set([
     "docs/mcp/install-and-verify.md",
+    "providers/copilot/storeconnect/.mcp.json",
     "providers/copilot/storeconnect/README.md",
     "templates/mcp/copilot.mcp-config.json",
   ]);
@@ -1641,8 +1758,6 @@ for (const [providerName, provider] of Object.entries(PROVIDERS)) {
   if (provider.manifest?.includes("/.grok-plugin/")) {
     assertExactEntries(path.dirname(provider.manifest), ["plugin.json"]);
   }
-  if (providerName === "kiro") assertExactEntries(`${provider.packageRoot}/.kiro`, ["skills"]);
-  if (provider.power) validateKiroPower(provider.power);
   if (provider.commands) {
     assertExactEntries(`${provider.packageRoot}/commands`, provider.commands);
     for (const commandFile of provider.commands) {
@@ -1720,6 +1835,10 @@ const grokManifest = readJson(PROVIDERS.grok.manifest);
 validateProviderManifestShape("grok", grokManifest, PROVIDERS.grok.manifest);
 requirePluginIdentity(grokManifest, PROVIDERS.grok.manifest, packageVersion);
 
+const kiroManifest = readJson(PROVIDERS.kiro.manifest);
+validateProviderManifestShape("kiro", kiroManifest, PROVIDERS.kiro.manifest);
+requirePluginIdentity(kiroManifest, PROVIDERS.kiro.manifest, packageVersion);
+
 const antigravityManifest = readJson(PROVIDERS.antigravity.manifest);
 validateProviderManifestShape(
   "antigravity",
@@ -1742,6 +1861,7 @@ if (geminiManifest) {
 }
 
 validateRegistryServer();
+validateStoreConnectMcpDeclarations();
 
 // Claude resolves the release version from plugin.json. Duplicating it in the
 // marketplace entry can pin updates to stale cached content.
@@ -1900,7 +2020,9 @@ for (const portableRoot of portableTextRoots) {
 
 validateSecretMarkers();
 validateMcpMaterialSafety();
+validateStoreConnectMcpAddressMentions();
 validateNoResolvedMcpConfigs();
+validateMcpServersOnlyWhereDeclared();
 validatePublicReleaseBoundary();
 
 const uniqueFindings = [...new Set(findings)].sort();

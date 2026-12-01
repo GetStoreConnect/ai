@@ -81,24 +81,17 @@ npm run check
 `npm run render` rebuilds the portable catalog and every provider package from
 the synced canonical content. Review the generated diff, but fix any problem in
 the canonical source or the renderer — never in a generated file. `npm run check`
-runs drift detection, repository linting, MCP configuration regression tests,
-and structural validation in the same order as CI.
+runs drift detection, repository linting, and structural validation in the same
+order as CI.
 
 Every published change to provider content bumps the shared semantic version in
 `package.json` and each versioned provider manifest. Installed clients may use
 that value as their update cache key.
 
-To inspect a provider-native MCP configuration without touching a client:
-
-```bash
-npm run mcp:config -- \
-  --provider <provider> \
-  --url https://store.example.com/mcp
-```
-
-Use `store.example.com` or the documented Registry placeholder in committed
-examples. Resolved store endpoints and credentials stay out of this repository
-entirely.
+Use `store.example.com` for a store address in committed examples. The
+StoreConnect connection address, `https://mcp.storeconnect.com`, is public and
+appears as written, with no path. Customer store addresses and credentials stay
+out of this repository entirely.
 
 ### Release gates
 
@@ -122,5 +115,5 @@ mcp-publisher validate
 
 The currently reviewed publisher is `1.8.0`. Re-review the release and checksum
 before changing that pin. Confirm the public `websiteUrl` is readable, the
-namespace is owned, the resolved store endpoint has passed live acceptance, and
+namespace is owned, the connection address has passed live acceptance, and
 the `server.json` version has never been published with different metadata.

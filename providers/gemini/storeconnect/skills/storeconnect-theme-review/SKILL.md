@@ -42,9 +42,9 @@ the environment before reading any store data. Stay read-only. Never put credent
 data, raw record dumps, SFIDs, or internal identifiers in the report — report coverage counts
 and named field gaps.
 
-**The Lighthouse pass requires permission and public URLs only.** Ask first. Send only URLs
-that are already publicly reachable. Never send a preview URL containing a token, an admin
-URL, or an authenticated page.
+**The Lighthouse pass requires permission and public URLs only.** Ask first. The operator runs
+the audit and shares the report; suggest only URLs that are already publicly reachable. Never
+suggest a preview URL containing a token, an admin URL, or an authenticated page.
 
 ## Audit procedure
 
@@ -198,16 +198,16 @@ feeds depend on.
 
 ## Optional: Lighthouse
 
-Ask first. Public URLs only.
+Ask first. Public URLs only. The operator runs the audit; you read the result.
 
-```bash
-curl -s "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<PUBLIC_URL>&strategy=mobile&category=performance&category=accessibility&category=best-practices&category=seo"
-```
+1. Suggest three to five representative public pages: home, a product, a listing, a content
+   page.
+2. Ask the operator to run each page through PageSpeed Insights, or through Lighthouse in
+   their own browser, on the mobile setting with the performance, accessibility,
+   best-practices, and SEO categories.
+3. Ask them to share each report, as the exported report file or the list of failed audits.
 
-Run three to five representative pages — home, a product, a listing, a content page. The free
-tier is rate-limited; space requests by 30 seconds or more.
-
-Then triage every result into one of these before reporting it:
+Read each shared report, then triage every result into one of these before reporting it:
 
 - **Template-fixable** — `alt`, accessible names, roles, invalid nesting, heading skips, missing
   `srcset`, missing skip link.

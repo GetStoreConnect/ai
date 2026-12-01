@@ -7,26 +7,23 @@ or a client configuration file.
 
 The official Registry is currently a preview. Treat this file as prepared
 metadata until the entry is actually published; successful schema validation
-does not prove that its website or variable-resolved store endpoints are live.
+does not prove that its website or remote endpoint is live.
 
-## Store-specific URL
+## Connection address
 
-The remote URL uses a required variable:
+The remote URL is StoreConnect's one connection address for every store, with
+no variables:
 
 ```text
-https://{store_domain}/mcp
+https://mcp.storeconnect.com
 ```
 
-An installer asks the user for the address supplied by their StoreConnect
-administrator and resolves the URL locally. Where several stores share one
-domain, each is served at its own path, so that address is the hostname
-followed by the store's path, such as `store.example.com/au`. A real customer
-hostname or credential must never be added to `server.json`.
+Its sign-in page asks which store to connect, so an installer asks the user for
+nothing. A customer hostname or credential must never be added to
+`server.json`.
 
-Provider configuration files such as `.mcp.json`, `config.toml`, and provider
-settings remain local to the client. The examples under
-[`templates/mcp/`](../../templates/mcp/README.md) contain only reserved
-hostnames or environment-variable references.
+The examples under [`templates/mcp/`](../../templates/mcp/README.md) hold the
+same address in each provider's native configuration shape.
 
 ## Maintenance rules
 
@@ -35,7 +32,8 @@ hostnames or environment-variable references.
   `StoreConnect — Store & Website Builder`. The live server presents its own
   per-store runtime title after connection; the Registry title does not need
   to match it.
-- Never replace `{store_domain}` with a real customer domain.
+- Keep the remote URL exactly `https://mcp.storeconnect.com`, with no path,
+  port, query, fragment, or variable.
 - Do not add credentials, authorization headers, or a static tool catalog.
 - Clients must discover the available tools and schemas from the authenticated
   live server.
@@ -46,8 +44,8 @@ hostnames or environment-variable references.
 - Confirm the deployed MCP implementation version immediately before
   publication. Every published metadata revision must use a new, unique
   Registry version; a published version cannot be edited in place.
-- Do not publish until the public `websiteUrl`, namespace ownership, and at
-  least one resolved store endpoint have passed their release checks.
+- Do not publish until the public `websiteUrl`, namespace ownership, and the
+  connection address have passed their release checks.
 
 See the official MCP documentation for
 [remote server metadata](https://modelcontextprotocol.io/registry/remote-servers)

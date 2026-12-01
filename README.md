@@ -26,7 +26,7 @@ Almost every question about setup comes down to this distinction, so it is worth
 
 Installing the skills connects nothing and changes nothing. It is closer to
 handing someone the manual than handing them the keys. The MCP connection is the
-keys, and you add it deliberately, for one store at a time.
+keys, and you use it deliberately: you sign in and choose one store at a time.
 
 You can use the skills on their own. Many people do.
 
@@ -50,7 +50,7 @@ ready-made commands). Pick yours:
 | Cursor | Uses the package at `providers/cursor/storeconnect` |
 | Google Antigravity | `agy plugin install ./providers/antigravity/storeconnect`, or the skills at workspace scope |
 | Gemini CLI | Install the folder at `providers/gemini/storeconnect` |
-| Kiro | `npx skills add GetStoreConnect/ai --agent kiro-cli --skill '*' --copy` |
+| Kiro | Import `providers/kiro/storeconnect` as a custom power, or `npx skills add GetStoreConnect/ai --agent kiro-cli --skill '*' --copy` for the skills alone |
 | Grok Build | Install from the xAI plugin marketplace |
 
 Full step-by-step instructions for every product, including where each one keeps
@@ -98,21 +98,20 @@ a theme, and then put the change in front of you for approval.
 
 Three things make this simpler than it sounds:
 
-- **There is nothing to install or run.** Your store hosts the connection
-  itself, at `https://your-store.example.com/mcp`. No server to download, no
-  extra service to pay for, no separate app in Salesforce.
-- **The address belongs to your store alone.** Every store has its own. That is
-  why installing skills cannot pick a store for you, and why nobody else's
-  connection will work for yours. Where several stores share one domain, each is
-  served at its own path, and the path comes before `/mcp`:
-  `https://your-store.example.com/au/mcp`.
+- **There is nothing to install or run.** Every store connects through one
+  StoreConnect address, `https://mcp.storeconnect.com`. No server to download,
+  no extra service to pay for, no separate app in Salesforce.
+- **You choose the store when you sign in.** The sign-in page asks which store
+  to connect, so installing skills cannot pick a store for you. One connection
+  reaches one store; to work on another, you disconnect and sign in again.
 - **You sign in as yourself.** The assistant inherits your access and nothing
   more. If you cannot do something in StoreConnect, neither can it.
 
 ### Check whether your store is ready
 
-Open this address in any browser, with your own store's domain in place of the
-example. If your store is served at a path, that path goes first:
+Your store must be on a StoreConnect release that supports agent connections.
+To check, open this address in any browser, with your own store's domain in
+place of the example. If your store is served at a path, that path goes first:
 
 ```text
 https://your-store.example.com/.well-known/mcp.json
@@ -136,17 +135,13 @@ This is the most common situation right now, and it is entirely normal. Here is
 what it looks like, so you do not spend an afternoon assuming you configured
 something wrong.
 
-**What you will see.** Adding the connection appears to work, then fails the
-moment your AI tool tries to use it. The exact wording depends on the product,
-but it is some version of "could not connect", "not a valid MCP server", or a
-404. Sign-in never opens, because there is nothing there to sign in to. Your
-StoreConnect skills load fine, but no StoreConnect tools appear in the tool list.
+**What you will see.** Signing in does not complete, because your store has
+nothing to sign in to yet. Your StoreConnect skills load fine, but no
+StoreConnect tools appear in the tool list.
 
-**Nothing is broken.** Those attempts arrive at your store as ordinary web
-traffic and get an ordinary "page not found" back. Your storefront, your orders,
-and your data are untouched. Retrying will not change the outcome, and neither
-will a different address: your store's own domain is the only one that could ever
-work, so please do not go looking for another way in.
+**Nothing is broken.** Your storefront, your orders, and your data are
+untouched. Retrying will not change the outcome, and neither will a different
+address, so please do not go looking for another way in.
 
 **What still works, and it is a genuine amount.** The skills are knowledge, and
 knowledge does not need a connection. An assistant with them installed still
@@ -163,19 +158,26 @@ version, the connection works with no change to anything you installed here.
 
 ### Connecting, once your store is ready
 
-1. Get the exact address from your StoreConnect administrator. It is your store
-   domain with `/mcp` on the end, over HTTPS, and nothing else. If your store
-   shares its domain with other stores, your store's own path sits between the
-   two: `https://your-store.example.com/au/mcp`.
-2. In your AI tool, add a remote MCP server named `storeconnect` at that
-   address.
-3. Use the tool's own **Sign in** or **Log in** action and complete it in the
-   StoreConnect page it opens.
+1. Copy your personal access token from the StoreConnect Console:
+   **Agents** > **Connect an agent**.
+2. Find the StoreConnect connection in your AI tool. Every StoreConnect
+   package declares it, so with a package installed there is nothing to add.
+   Without one, add a remote MCP server named `storeconnect` at
+   `https://mcp.storeconnect.com`, exactly as written, with nothing after
+   `.com`.
+3. Use the tool's own **Sign in** or **Log in** action. On the StoreConnect page
+   it opens, enter your store's address, including your store's path if it
+   shares its domain with other stores. Then paste your token on your store's
+   own sign-in page.
 4. Ask the assistant to confirm which store and environment it is connected to,
    and check that answer, before asking it to change anything.
 
+To connect directly to your store's own address instead, follow
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
+
 Never paste a password, token, or key into a chat message, a settings file, or a
-prompt. Every supported product has a proper sign-in flow. If yours does not
+prompt. Paste your token only on your store's sign-in page. Every supported
+product has a proper sign-in flow. If yours does not
 appear to, stop and ask your administrator rather than working around it.
 
 The exact commands and settings locations for each product are in
@@ -255,17 +257,17 @@ providers/
   gemini/storeconnect/     Gemini CLI extension
   copilot/storeconnect/    GitHub Copilot CLI plugin
   cursor/storeconnect/     Cursor plugin
-  kiro/storeconnect/       Kiro skills package
-  grok/storeconnect/       Grok Build skills package
+  kiro/storeconnect/       Kiro power
+  grok/storeconnect/       Grok Build plugin
 templates/project-context/ Ready-to-copy context files for each provider
 templates/mcp/             Non-secret MCP client configuration templates
 docs/                      Architecture, MCP, and non-production examples
-server.json                Variable-based official MCP Registry metadata
+server.json                Official MCP Registry metadata
 ```
 
-Registry-aware clients can consume [`server.json`](server.json), whose
-`store_domain` variable lets an installer ask for a hostname without committing
-one. Native starting points for each product live in
+Registry-aware clients can consume [`server.json`](server.json), which names
+StoreConnect's one connection address. Native starting points for each product
+live in
 [`templates/mcp/`](templates/mcp/README.md). These describe the connection only;
 the live server advertises its current tools after you connect.
 

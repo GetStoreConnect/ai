@@ -69,15 +69,10 @@ variables**, so a layout that omits them breaks the editor as well as the theme'
 
 Write plain CSS and JavaScript, host it, and point a Theme Asset at the URL with key
 `theme-supplement.css` or `theme-supplement.js`. No build is required, and any framework's compiled
-output works the same way:
-
-```bash
-# Tailwind
-npx @tailwindcss/cli -i src/theme.css -o theme-supplement.css --minify   # add --watch to develop
-
-# Sass or Bootstrap
-npx sass src/theme.scss theme-supplement.css --style=compressed
-```
+output works the same way. For example, compile Tailwind from its source stylesheet with the
+Tailwind CLI, or compile Sass (including Bootstrap's Sass source) with the Sass compiler, and write
+the minified result to `theme-supplement.css`. Install and run each tool as its own documentation
+describes; both have a watch mode for development.
 
 Treat the compiled file as build output: gitignore it, never hand-edit it, and rebuild rather than
 patching. A rebuild that empties the output directory will also delete anything you dropped in there
@@ -127,7 +122,7 @@ resources/
 │   ├── styles/packs/*.scss  -> dist/styles/<name>.<hash>.css
 │   ├── scripts/packs/*.js   -> dist/scripts/<name>.<hash>.js
 │   └── files/**             -> dist/files/<name>.<hash>.<ext>
-├── package.json                npm install / npm run build / npm run watch
+├── package.json                build dependencies, plus build and watch scripts
 └── dist/manifest.json          logical name -> fingerprinted filename
 ```
 

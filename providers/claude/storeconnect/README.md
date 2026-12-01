@@ -1,8 +1,10 @@
 # StoreConnect Agent Skills for Claude
 
 This package provides StoreConnect skills, specialist agents, and slash commands
-for Claude Code, Cowork, and the Claude web, desktop, and mobile apps. Installing
-it does not connect a store or include credentials.
+for Claude Code, Cowork, and the Claude web, desktop, and mobile apps. It also
+declares the StoreConnect connection, so Claude can work on a store once you
+sign in and choose it. Installing the package connects nothing by itself and
+includes no credentials.
 
 ## Install
 
@@ -22,49 +24,76 @@ and the slash commands load as skills.
 
 ### From this repository
 
-Use this source for Claude Code signed in with an API key, or for a scripted
-install:
+Use this source for Claude Code signed in with an API key. In Claude Code, run:
 
-```bash
-claude plugin marketplace add GetStoreConnect/ai \
-  --sparse .claude-plugin providers/claude/storeconnect
-claude plugin install storeconnect@storeconnect-ai
+```text
+/plugin install storeconnect --marketplace GetStoreConnect/ai
 ```
 
-## Connect MCP
+For a scripted install and other options, follow Claude Code's
+[plugin install guide](https://code.claude.com/docs/en/plugins/install).
 
-Each store has its own endpoint. Add the exact URL supplied by the StoreConnect
-administrator and use Claude Code's native sign-in flow:
+## Connect a store
 
-```shell
-claude mcp add --transport http --scope local \
-  storeconnect "https://<store-domain>/mcp"
-claude mcp login storeconnect
-claude mcp list
-```
+The plugin declares one connection, `storeconnect`, at
+`https://mcp.storeconnect.com`. That address serves every StoreConnect store,
+and its sign-in page asks which store to connect. You do not add or configure
+anything.
 
-Where several stores share one domain, each is served at its own path, and
-that path comes before `/mcp`: `https://<store-domain>/<store-path>/mcp`.
+1. Start the sign-in. In the Claude web, desktop, and mobile apps and in
+   Cowork, open the plugin's **Connectors** tab and connect StoreConnect. On a
+   Team or Enterprise plan, an Owner adds the connector for the organization
+   first, and each member then connects with their own account. In Claude
+   Code, run `/mcp`, select the StoreConnect server
+   (`plugin:storeconnect:storeconnect`), and sign in.
+2. On the StoreConnect sign-in page, enter your store's address. Where several
+   stores share one domain, include your store's path.
+3. On your store's own sign-in page, check that it names the store you expect,
+   then sign in with your personal access token from the StoreConnect Console
+   (**Agents** > **Connect an agent**).
+4. Run `/storeconnect:sc-auth`, or ask Claude which store and environment it
+   is connected to, and check the answer before asking for any change.
 
-If Claude Code cannot complete native sign-in, stop and follow the current
-StoreConnect and Claude Code documentation or an administrator-approved
-credential interface. Credentials must never be committed or placed in
-prompts.
+One connection reaches one store. To work on a different store, disconnect,
+then sign in again and choose the other store.
 
-A private client or partner implementation repository may retain required
-customer domains and non-secret project identifiers; public examples must use
-placeholders.
+A sign-in lasts up to 12 hours. When it expires, sign in again the same
+way: from the plugin's **Connectors** tab, or with `/mcp` in Claude Code.
 
-After connecting, use a read-only operation from the live server to verify the
-intended store, environment, and identity. The live server's tools and schemas
-are authoritative. Stage writes, preview where available, obtain explicit
-approval, and recheck the result.
+You do not need to add the address yourself. If you already added
+`https://mcp.storeconnect.com` as a connector, Claude matches it to the
+plugin's connection by address and shows StoreConnect once. A connection you
+set up earlier to your store's own address is separate: it stays as a second
+StoreConnect entry until you remove it.
+
+Never paste your token into a chat message, a prompt, or a file. If sign-in
+does not complete, stop and follow the current StoreConnect and Claude
+documentation rather than working around it.
+
+To connect directly to one store's own address instead, see
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
+
+## What the plugin runs and sends
+
+- The plugin contains no hooks, scripts, or programs, and stores nothing
+  itself. In Claude Code and Cowork, its skills can ask Claude to run tools you
+  already have, such as the Salesforce CLI (`sf`) and `storeconnect-cli`,
+  against an org or store you name, under your normal permission settings.
+  Those requests go to that org or store.
+- The theme-review agent and skill read public pages of the storefront you
+  name.
+- Nothing is sent to StoreConnect until you sign in. After that, the requests
+  Claude makes through the connection go to StoreConnect at
+  `https://mcp.storeconnect.com`, for the one store you chose.
+- What Claude can read and change is limited by your StoreConnect store role.
+  Claude stages changes, shows you each one, and waits for your explicit
+  approval. A person with an approver role publishes the change in Salesforce.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `/storeconnect:sc-auth` | Resolve one store's endpoint, sign in, and verify store, environment, and identity |
+| `/storeconnect:sc-auth` | Sign in to one store and verify store, environment, and identity |
 | `/storeconnect:sc-publish` | Review, approve, submit, and verify a staged change |
 | `/storeconnect:sc-theme-review` | Run the read-only theme and storefront audit |
 
@@ -73,5 +102,3 @@ Run `/storeconnect:sc-auth` before any command that reads or writes store data.
 The included theme-review agent is restricted to local read and public-web
 inspection tools. Use the main session with an explicitly read-only
 StoreConnect identity when a review also needs live store data.
-
-See the full [MCP installation guide](https://github.com/GetStoreConnect/ai/blob/main/docs/mcp/install-and-verify.md).

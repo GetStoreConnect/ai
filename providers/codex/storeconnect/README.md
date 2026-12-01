@@ -1,10 +1,12 @@
 # StoreConnect for Codex
 
-This package provides StoreConnect skills for Codex CLI, the ChatGPT desktop
-app, and ChatGPT web Work mode. Installing it does not connect a store or
-include credentials. Start a new session after installing the plugin so Codex
-discovers its skills. Codex IDE integrations can use the portable root
-`skills/` catalog instead.
+This package provides StoreConnect skills for Codex CLI and for Codex in the
+ChatGPT desktop app, and declares the StoreConnect connection. Installing it
+includes no credentials, and nothing connects to a store until you sign in.
+Start a new session after installing the plugin so Codex discovers its skills.
+
+The Codex IDE extension does not load plugins. In the IDE extension, use the
+portable root `skills/` catalog and the manual connection described below.
 
 ## Install
 
@@ -16,34 +18,47 @@ codex plugin list
 
 ## Connect MCP
 
-For implementation repositories, prefer a project `.codex/config.toml` based
-on the public
-[`codex.config.toml`](https://github.com/GetStoreConnect/ai/blob/main/templates/mcp/codex.config.toml)
-template. Codex does not expand environment variables in `config.toml`, so
-replace the reserved hostname with the store's exact `/mcp` URL directly in
-the target implementation configuration, then sign in and inspect it:
+The plugin declares the StoreConnect connection, `storeconnect`, at
+`https://mcp.storeconnect.com`, so you do not add an address.
+
+StoreConnect has one connection address for every store,
+`https://mcp.storeconnect.com`. Its sign-in page asks which store to connect,
+then opens that store's own sign-in page, where you sign in with your personal
+access token from the StoreConnect Console (**Agents** > **Connect an agent**).
+One connection reaches one store. To work on another store, disconnect, then
+sign in again and choose the other store.
+
+Codex can ask you to sign in when you install the plugin. Otherwise, in the
+ChatGPT desktop app, open **Settings**, then **MCP servers**, and select
+**Authenticate** next to StoreConnect. Type `/mcp` in the composer, or in Codex
+CLI, to see the connected servers. A sign-in lasts up to 12 hours; when it
+expires, select **Authenticate** again.
+
+### Without the plugin
+
+Use this route in the IDE extension, or to use the skills without the plugin.
+Do not set it up as well as the plugin. Add the connection, then sign in and
+inspect it:
 
 ```shell
+codex mcp add storeconnect --url https://mcp.storeconnect.com
 codex mcp login storeconnect
 codex mcp list
 ```
 
-For a single-store user-wide connection, the native command is:
-
-```shell
-codex mcp add storeconnect --url "https://<store-domain>/mcp"
-```
-
-Where several stores share one domain, each is served at its own path, and
-that path comes before `/mcp`: `https://<store-domain>/<store-path>/mcp`.
+For a trusted implementation project, the same connection can live in a project
+`.codex/config.toml` based on the public
+[`codex.config.toml`](https://github.com/GetStoreConnect/ai/blob/main/templates/mcp/codex.config.toml)
+template. It already holds the address, so nothing needs replacing. The IDE
+extension, the ChatGPT desktop app, and Codex CLI share this configuration.
+When a sign-in expires, run `codex mcp login storeconnect` again.
 
 If Codex cannot complete native sign-in, stop and follow the current
 StoreConnect and Codex documentation or an administrator-approved credential
 interface. Credentials must never be committed or placed in prompts.
 
-A private client or partner implementation repository may retain required
-customer domains and non-secret project identifiers; public examples must use
-placeholders.
+To connect directly to one store's own address instead, see
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
 
 After connecting, use a read-only live operation to verify the intended store,
 environment, and identity. Follow the live tool schemas, stage writes, preview

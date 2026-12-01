@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "storeconnect": {
-      "url": "https://store.example.com/mcp",
+      "url": "https://mcp.storeconnect.com",
       "disabled": false,
       "autoApprove": []
     }

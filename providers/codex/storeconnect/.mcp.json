@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "storeconnect": {
+      "type": "http",
+      "url": "https://mcp.storeconnect.com"
+    }
+  }
+}

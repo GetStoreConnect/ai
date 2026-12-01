@@ -6,6 +6,7 @@ import {
   readFile,
   readdir,
   rm,
+  rmdir,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
@@ -23,7 +24,9 @@ const SKILL_OUTPUT_ROOTS = [
   "providers/gemini/storeconnect/skills",
   "providers/copilot/storeconnect/skills",
   "providers/cursor/storeconnect/skills",
-  "providers/kiro/storeconnect/.kiro/skills",
+  // Kiro powers follow the Agent Plugins format, which reads skills/ off the
+  // package root beside plugin.json and mcp.json.
+  "providers/kiro/storeconnect/skills",
   // Grok Build is a real plugin package, so its skills live at the plugin root.
   // xAI's catalog scanner reads `skills/`, `commands/` and `agents/` off the
   // plugin root (scripts/plugin_catalog.py) and knows nothing about `.grok/`,
@@ -86,12 +89,25 @@ const PROVIDER_ROOTS = [
   "providers/grok/storeconnect",
 ];
 
+// Trees this script used to write and no longer does. Every file still under
+// one is an orphan, so a checkout rendered before the change loses it on the
+// next render, and render:check reports it until then. The emptied directories
+// go too, the retired root included, because the validator compares each
+// package's top-level entries exactly. A listed root that is already gone costs
+// nothing.
+const RETIRED_OUTPUT_ROOTS = [
+  // Kiro's skills moved to skills/ when the package moved from POWER.md to the
+  // Agent Plugins format.
+  "providers/kiro/storeconnect/.kiro",
+];
+
 const MANAGED_TREE_ROOTS = [
   ...SKILL_OUTPUT_ROOTS,
   ...COMMAND_OUTPUT_ROOTS,
   ...AGENT_OUTPUTS.map(({ root }) => root),
   ...CONTEXT_OUTPUTS.map((output) => path.posix.dirname(output)),
   path.posix.dirname(CURSOR_CONTEXT_OUTPUT),
+  ...RETIRED_OUTPUT_ROOTS,
 ];
 const MANAGED_EXACT_FILES = new Set([
   GEMINI_CONTEXT_OUTPUT,
@@ -332,6 +348,7 @@ async function applyDifferences(differences, desired) {
   for (const { relative } of orphans) {
     assertManagedOutput(relative);
     await rm(repoPath(relative), { force: true });
+    await pruneEmptyDirectories(relative);
   }
 
   for (const { type, relative } of differences) {
@@ -353,6 +370,35 @@ async function applyDifferences(differences, desired) {
 
     await mkdir(path.dirname(absolute), { recursive: true });
     await writeFile(absolute, desired.get(relative));
+  }
+}
+
+// Removes the directories a deleted orphan leaves empty, from its own directory
+// upward. It stops at the managed root, or just above it for a retired root, and
+// at the first directory that still holds anything or is not a real directory.
+async function pruneEmptyDirectories(relative) {
+  const roots = MANAGED_TREE_ROOTS.filter((root) => relative.startsWith(`${root}/`));
+  if (roots.length === 0) return;
+  const root = roots.reduce((longest, candidate) =>
+    candidate.length > longest.length ? candidate : longest,
+  );
+  const stop = RETIRED_OUTPUT_ROOTS.includes(root) ? path.posix.dirname(root) : root;
+
+  let directory = path.posix.dirname(relative);
+  while (directory !== stop && directory.startsWith(`${stop}/`)) {
+    const absolute = repoPath(directory);
+    let metadata;
+    try {
+      metadata = await lstat(absolute);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      directory = path.posix.dirname(directory);
+      continue;
+    }
+    if (!metadata.isDirectory() || metadata.isSymbolicLink()) return;
+    if ((await readdir(absolute)).length > 0) return;
+    await rmdir(absolute);
+    directory = path.posix.dirname(directory);
   }
 }
 

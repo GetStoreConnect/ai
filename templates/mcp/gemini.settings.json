@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "storeconnect": {
-      "httpUrl": "${STORECONNECT_MCP_URL}"
+      "httpUrl": "https://mcp.storeconnect.com"
     }
   }
 }

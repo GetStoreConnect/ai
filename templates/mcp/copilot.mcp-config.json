@@ -2,7 +2,7 @@
   "mcpServers": {
     "storeconnect": {
       "type": "http",
-      "url": "https://store.example.com/mcp",
+      "url": "https://mcp.storeconnect.com",
       "tools": ["*"]
     }
   }

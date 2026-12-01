@@ -1,33 +1,38 @@
 # StoreConnect for Kiro
 
-This package provides StoreConnect skills in Kiro's native `.kiro/skills/`
-layout, plus a Power manifest for the Kiro powers registry. Installing skills
-does not connect a store or include credentials.
+This package is a Kiro power in the Agent Plugins format: 13 StoreConnect
+skills and the StoreConnect connection. Installing it includes no
+credentials, and nothing connects to a store until you sign in.
 
-## The Power
+## Package layout
 
-[`POWER.md`](POWER.md) is the registry-facing entry point, in the shape
-[kirodotdev/powers](https://github.com/kirodotdev/powers) ships: frontmatter
-carrying `name`, `displayName`, `description`, `keywords` and `author`, then a
-body describing the capabilities, how to install the skills, and how to connect
-to a store.
-
-It is deliberately the lightweight form. Powers in that registry usually pair
-`POWER.md` with a `steering/` directory, but restating 13 skills as steering
-documents would duplicate the canonical content and then drift from it. This
-Power points at the skills instead.
-
-`POWER.md` directs each user to the public Kiro connection template. The target
-store URL is supplied by the StoreConnect administrator and is configured only
-in the implementation project or the user's Kiro settings.
-
-To submit it, publish the repository and submit the link at
-[kiro.dev/powers/submit](https://kiro.dev/powers/submit/).
+```text
+plugin.json               manifest
+mcp.json                  the StoreConnect connection
+skills/<skill>/SKILL.md   13 skills
+```
 
 ## Install
 
-From the target implementation repository, install the portable catalog at
-project scope:
+In Kiro IDE, open the Powers panel and choose **Add Custom Power**, then
+**Import power from a repository URL**, and enter
+`https://github.com/GetStoreConnect/ai/tree/main/providers/kiro/storeconnect`.
+From a checkout, choose **Import power from a folder** and select
+`providers/kiro/storeconnect`.
+
+In Kiro CLI, install the power from a checkout:
+
+```shell
+git clone --depth 1 https://github.com/GetStoreConnect/ai.git storeconnect-ai
+kiro-cli powers install ./storeconnect-ai/providers/kiro/storeconnect
+```
+
+Inside a chat session, `/powers install <path>` does the same.
+
+### Skills without the power
+
+To use the skills on their own, install the portable catalog at project
+scope from the target implementation repository:
 
 ```shell
 npx skills add GetStoreConnect/ai --agent kiro-cli --skill '*' --copy
@@ -58,25 +63,45 @@ facts.
 
 ## Connect MCP
 
-Merge the `storeconnect` entry from the public
-[`kiro.mcp.json`](https://github.com/GetStoreConnect/ai/blob/main/templates/mcp/kiro.mcp.json)
-template into project `.kiro/settings/mcp.json` or user
-`~/.kiro/settings/mcp.json`. Replace the reserved hostname only in the local
-copy. Where several stores share one domain, each is served at its own path,
-and that path comes before `/mcp`: `https://<store-domain>/<store-path>/mcp`. A private client or partner implementation repository may retain required
-customer domains and non-secret project identifiers; public examples must use
-placeholders, and credentials must never be committed.
+The power declares the StoreConnect connection, so you do not add an address
+or edit Kiro's MCP settings. Kiro manages the connection with the power and
+shows it as `power-storeconnect-storeconnect`.
+
+StoreConnect has one connection address for every store,
+`https://mcp.storeconnect.com`. Its sign-in page asks which store to connect,
+then opens that store's own sign-in page, where you sign in with your personal
+access token from the StoreConnect Console (**Agents** > **Connect an agent**).
+One connection reaches one store. To work on another store, disconnect, then
+sign in again and choose the other store.
 
 StoreConnect MCP support for Kiro is preview until it has passed live acceptance
-for the target store and installed Kiro release. In Kiro IDE, save the
-configuration, complete browser sign-in, and confirm the connection in the MCP
-panel. Review each MCP tool request before approving it. In Kiro CLI, use
-`/mcp` to inspect status; use `/mcp auth storeconnect` only to force
-re-authentication. Keep `autoApprove` empty.
+for the target store and installed Kiro release. In Kiro IDE, complete browser
+sign-in when the connection starts, and confirm it in the MCP panel. In Kiro
+CLI, use `/mcp` to inspect its status. Review each MCP tool request before
+approving it.
+
+A sign-in lasts up to 12 hours. When it expires, sign in again: in Kiro IDE,
+complete the browser sign-in when Kiro asks; in Kiro CLI, run
+`/mcp auth power-storeconnect-storeconnect`, using the name `/mcp` shows.
+
+Do not also add a `storeconnect` entry to `.kiro/settings/mcp.json`. Kiro keeps
+the power's connection apart from entries you add, so a manual entry gives you a
+second connection with its own sign-in and a second copy of every tool.
+
+The public
+[`kiro.mcp.json`](https://github.com/GetStoreConnect/ai/blob/main/templates/mcp/kiro.mcp.json)
+template is only for using the skills without the power. Merge its
+`storeconnect` entry into project `.kiro/settings/mcp.json` or user
+`~/.kiro/settings/mcp.json`, and keep `autoApprove` empty. It already holds the
+address, so nothing needs replacing. Credentials must never be committed.
 
 If the installed client cannot sign in, stop and follow the current
 StoreConnect and Kiro documentation or an administrator-approved credential
 interface.
+
+To connect directly to one store's own address instead, see
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
+That is a separate connection from the power's.
 
 After connecting, use a read-only live operation to verify the intended store,
 environment, and identity. Follow the live schemas, review the proposed

@@ -8,11 +8,11 @@
  *   node scripts/set-version.mjs 0.10.0   # write
  *   node scripts/set-version.mjs --check  # report drift, change nothing
  *
- * Why this exists: the version is duplicated across eight files and nine
+ * Why this exists: the version is duplicated across nine files and ten
  * occurrences. `validate-repository.mjs` already makes a mismatch impossible to
  * *ship* — it reads the Claude manifest as canonical and asserts every other
  * occurrence equals it — so this is not a correctness backstop. It exists
- * because without it a release means eight hand edits, and missing one is only
+ * because without it a release means nine hand edits, and missing one is only
  * discovered by a red CI run.
  *
  * `server.json` is deliberately excluded. Its `version` describes the hosted
@@ -56,6 +56,7 @@ const TARGETS = [
   { file: "providers/cursor/storeconnect/.cursor-plugin/plugin.json", paths: [["version"]] },
   { file: "providers/gemini/storeconnect/gemini-extension.json", paths: [["version"]] },
   { file: "providers/grok/storeconnect/.grok-plugin/plugin.json", paths: [["version"]] },
+  { file: "providers/kiro/storeconnect/plugin.json", paths: [["version"]] },
   {
     file: ".github/plugin/marketplace.json",
     paths: [

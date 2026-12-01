@@ -1,6 +1,6 @@
 {
   "name": "storeconnect",
-  "version": "0.9.16",
+  "version": "0.9.17",
   "description": "Portable StoreConnect skills for storefront, Salesforce, theme, and POS work.",
   "author": {
     "name": "Client Success",
@@ -19,6 +19,7 @@
     "pos"
   ],
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "StoreConnect Agent Skills",
     "shortDescription": "Build and review StoreConnect stores.",

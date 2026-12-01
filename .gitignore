@@ -34,8 +34,15 @@ NewContext/
 
 # Resolved, store-specific MCP client configuration
 .mcp.json
+!/providers/claude/storeconnect/.mcp.json
+!/providers/codex/storeconnect/.mcp.json
+!/providers/copilot/storeconnect/.mcp.json
+!/providers/grok/storeconnect/.mcp.json
 mcp.json
+!/providers/cursor/storeconnect/mcp.json
+!/providers/kiro/storeconnect/mcp.json
 mcp_config.json
+!/providers/antigravity/storeconnect/mcp_config.json
 claude_desktop_config.json
 **/.claude/settings.local.json
 **/.codex/config.toml

@@ -1,7 +1,8 @@
 # StoreConnect for Grok Build
 
-This package is a Grok Build plugin: 13 skills, 5 specialist agents and 3 slash
-commands. Installing it does not connect a store or include credentials.
+This package is a Grok Build plugin: 13 skills, 5 specialist agents, 3 slash
+commands and the StoreConnect connection. Installing it includes no
+credentials, and nothing connects to a store until you sign in.
 
 ## Package layout
 
@@ -10,6 +11,7 @@ this package uses the plugin layout rather than a bare skills tree:
 
 ```text
 .grok-plugin/plugin.json   manifest
+.mcp.json                  the StoreConnect connection
 skills/<skill>/SKILL.md    13 skills
 commands/*.md              3 slash commands
 agents/*.md                5 specialist agents
@@ -51,36 +53,53 @@ facts.
 
 ## Connect MCP
 
-From the implementation repository root, first ensure `.grok/config.toml` is
-covered by that repository's ignore policy. Then add the per-store connection:
+The plugin declares the StoreConnect connection, `storeconnect`, in
+`.mcp.json`. Its only network endpoint is `https://mcp.storeconnect.com`, and it
+holds no credentials: you sign in on StoreConnect's page, and Grok keeps the
+sign-in in its own credential store.
+
+StoreConnect has one connection address for every store,
+`https://mcp.storeconnect.com`. Its sign-in page asks which store to connect,
+then opens that store's own sign-in page, where you sign in with your personal
+access token from the StoreConnect Console (**Agents** > **Connect an agent**).
+One connection reaches one store. To work on another store, disconnect, then
+sign in again and choose the other store.
+
+StoreConnect MCP support for Grok Build is preview until it has passed live
+acceptance for the target store and installed Grok release. Start `grok`, open
+`/mcps`, select `storeconnect`, press `i`, and complete browser sign-in. A
+sign-in lasts up to 12 hours; when it expires, do the same again. Keep
+`permission_mode = "ask"` (the default) in the user configuration and do not
+enable `/always-approve` for a production or write-capable StoreConnect
+connection.
+
+Grok also reads Claude Code plugins, so StoreConnect's Claude plugin, if you
+have it in Claude Code, brings the same connection. Do not add a second
+`storeconnect` server by hand. To stop Grok reading MCP servers from Claude
+Code, set `mcps = false` under `[compat.claude]` in the Grok configuration.
+
+### Without the plugin
+
+To use the skills without the plugin, add the connection from the
+implementation repository root and inspect it:
 
 ```shell
 grok mcp add --scope project --transport http \
-  storeconnect "https://<store-domain>/mcp"
+  storeconnect https://mcp.storeconnect.com
 grok mcp list
 grok mcp doctor storeconnect
 grok inspect
 ```
 
-Where several stores share one domain, each is served at its own path, and
-that path comes before `/mcp`: `https://<store-domain>/<store-path>/mcp`.
-
-StoreConnect MCP support for Grok Build is preview until it has passed live
-acceptance for the target store and installed Grok release. Start `grok`, open
-`/mcps`, select `storeconnect`, press `i`, and complete browser sign-in. Keep
-`permission_mode = "ask"` (the default) in the user configuration and do not
-enable `/always-approve` for a production or write-capable StoreConnect
-connection.
-
 The equivalent URL-only configuration is in the public
 [`grok.config.toml`](https://github.com/GetStoreConnect/ai/blob/main/templates/mcp/grok.config.toml)
 template. Use native sign-in. If the installed client cannot sign in, stop and
 follow the current StoreConnect and Grok Build documentation or an
-administrator-approved credential interface.
+administrator-approved credential interface. Credentials must never be
+committed.
 
-A private client or partner implementation repository may retain required
-customer domains and non-secret project identifiers; public examples must use
-placeholders, and credentials must never be committed.
+To connect directly to one store's own address instead, see
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
 
 After connecting, use a read-only live operation to verify the intended store,
 environment, and identity. Follow the live schemas, stage writes, preview where

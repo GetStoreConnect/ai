@@ -1,13 +1,15 @@
 # StoreConnect MCP integration
 
-Each compatible StoreConnect store provides a managed MCP endpoint. Installing
-this repository's skills gives an agent StoreConnect guidance; connecting MCP
-provides the live tools and schemas for one store.
+StoreConnect provides one managed MCP connection address for every store,
+`https://mcp.storeconnect.com`. Its sign-in page asks which store to connect.
+Installing this repository's skills gives an agent StoreConnect guidance;
+connecting MCP provides the live tools and schemas for one store.
 
 ## Safe defaults
 
-- Connect only to the intended store's exact HTTPS MCP URL, including the
-  store's path where several stores share a domain.
+- Connect only to `https://mcp.storeconnect.com`, exactly as written, with no
+  path, port, query, or fragment. Choose the intended store on the sign-in
+  page, including the store's path where several stores share a domain.
 - Prefer the client's native OAuth flow.
 - Use placeholders for customer domains and identifiers in public examples.
   A private client or partner project may retain required non-secret project
@@ -22,17 +24,17 @@ provides the live tools and schemas for one store.
 
 ## Connect
 
-1. Install the relevant skills or provider package.
-2. Obtain the connection from the administrator, or from the
-   `/.well-known/mcp.json` public discovery card under the store's home page
-   address. A store path is one segment directly after the host, so a product
-   or category page address is not the place to request it.
-3. Add a remote server named `storeconnect` at `https://<store-domain>/mcp`,
-   or at `https://<store-domain>/<store-path>/mcp` where the store is one of
-   several sharing a domain. See
+1. Install the relevant skills or provider package. Every provider package
+   already declares the connection.
+2. Otherwise, add a remote server named `storeconnect` at
+   `https://mcp.storeconnect.com`. See
    [connect and authenticate](connection-and-auth.md).
-4. Complete the provider's native sign-in flow.
-5. Verify the target with a read-only operation from the live server.
+3. Complete the provider's native sign-in flow. Enter the store's address on
+   the StoreConnect sign-in page, then sign in on the store's own page.
+4. Verify the target with a read-only operation from the live server.
+
+To connect directly to one store's own address instead, follow
+[Connect an AI agent to your store](https://support.storeconnect.com/article/connect-an-ai-agent-to-your-store).
 
 The root [`server.json`](../../server.json) provides portable Registry metadata.
 Files under [`templates/mcp/`](../../templates/mcp/README.md) provide
