@@ -105,9 +105,11 @@ steps, see
 
 ## Media import
 
-StoreConnect imports a Media record (`s_c__Media__c`) only while **URL** (`s_c__Url__c`) is blank and
-**Import URL** (`s_c__Import_Url__c`) is set. A record created with **URL** already filled is never
-imported, so create it with the public source address in **Import URL** and **URL** blank. A failed
+StoreConnect imports a Media record (`s_c__Media__c`) while **Import URL** (`s_c__Import_Url__c`) is
+set and **URL** (`s_c__Url__c`) is blank or holds the same address. With the same address, the record
+shows the source file until the import replaces **URL** with the store's copy. A record whose **URL**
+holds any other address is never imported, so create it with the public source address in **Import
+URL** and **URL** blank or equal to it. A linked video (**File Type** `url`) is never imported. A failed
 import is retried a limited number of times and then stops. To recover one, clear **URL**, set a
 working public **Import URL**, and reset **Retry Count** (`s_c__Retry_Count__c`) to 0. Do not copy a
 **URL** value from another org's record; give the new record an **Import URL** instead.
