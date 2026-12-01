@@ -30,32 +30,18 @@ All values are base-theme defaults.
 
 ## Which channel to write into
 
-| Channel | HSL triplets derived from hex? | Linted before publish? | Scope |
-|---|---|---|---|
-| Store custom styles (`s_c__Store__c.s_c__Custom_Styles__c`) | **yes** | **yes** | one store |
-| `theme-supplement.css` (Theme Asset) | no | no | every store on the theme |
-| Style Block (`s_c__Style_Block__c`) | no | no | one store |
+| Channel | Linted before publish? | Scope |
+|---|---|---|
+| Store custom styles (`s_c__Store__c.s_c__Custom_Styles__c`) | **yes** | one store |
+| `theme-supplement.css` (Theme Asset) | no | every store on the theme |
+| Style Block (`s_c__Style_Block__c`) | no | one store |
 
-**Store custom styles is the right channel for brand tokens.** Set the composite hex only and the
-platform derives the `-h`/`-s`/`-l` channels the base CSS actually reads:
-
-```css
-/* store custom styles - this is sufficient */
-:root {
-  --sc-color-primary: #2D4A2D;
-  --sc-color-secondary: #C4622D;
-}
-```
-
-Derivation covers `primary`, `secondary`, `error`, `sale`, `bonus`, applies only to a hex value in a
-`:root` block, and is skipped for a color where **any** of the three channels is already declared
-anywhere in the sheet. Declaring one channel by hand means you own all three.
-
-**In `theme-supplement.css` nothing is derived.** Write all four, or components that build colors
-from the channels stay blue:
+**Store custom styles is the right channel for brand tokens.** Every channel outputs CSS exactly as
+written; none converts a hex value into the `-h`/`-s`/`-l` channels the base CSS builds tints and
+shades from. For each color you change, write the composite and all three channels, or components
+that build from the channels (the footer background among them) keep the default blue:
 
 ```css
-/* theme-supplement.css - all four are required */
 :root {
   --sc-color-primary: hsl(120, 24%, 23%);
   --sc-color-primary-h: 120deg;
@@ -63,6 +49,9 @@ from the channels stay blue:
   --sc-color-primary-l: 23%;
 }
 ```
+
+The colors with channels are `primary`, `secondary`, `error`, `sale`, and `bonus`. Convert a brand
+hex to HSL before writing it: `#2D4A2D` is `hsl(120, 24%, 23%)`.
 
 ## Color variables
 
@@ -131,7 +120,6 @@ The size names use `--sc-font-*`, **not** `--sc-font-size-*`. `--sc-font-size-la
 | Variable | Default | Notes |
 |---|---|---|
 | `--sc-font-family` | `-apple-system, BlinkMacSystemFont, sans-serif` | Body and UI |
-| `--sc-font-family-heading` | `var(--sc-font-family)` | Headings. Set it for a distinct heading typeface |
 | `--sc-font-tiny` | `14px` | |
 | `--sc-font-small` | `15px` | |
 | `--sc-font-base` | `16px` | |
@@ -143,16 +131,49 @@ The size names use `--sc-font-*`, **not** `--sc-font-size-*`. `--sc-font-size-la
 | `--sc-font-gigantic` | `45px` | |
 | `--sc-font-normal` | `400` | Weight |
 | `--sc-font-bold` | `600` | Weight |
-| `--sc-line-height-tight` | `1.2` | Consumed by headings |
-| `--sc-line-height-base` | `1.5` | Consumed by body copy |
-| `--sc-line-height-loose` | `1.75` | Available, not used by default. Opt in for long-form prose |
-| `--sc-letter-spacing-heading` | `normal` | |
+
+`--sc-font-family` is the only typeface variable. There is no heading-font, line-height, or
+letter-spacing token; style those with your own selectors, for example `h1, h2, h3 { ... }`.
 
 **Setting a font family alone does not load the typeface.** A `font-family` declaration with no
-`@import`, `@font-face`, or `<link>` changes the variable and nothing visible happens. Use the
-store's dedicated fonts input, which writes a managed section into custom styles containing both the
-loader and the family assignment, and is replaced in place each time it is set. It targets
-`--sc-font-family` and `--sc-font-family-heading`.
+`@import`, `@font-face`, or `<link>` changes the variable and nothing visible happens. Headings
+inherit `--sc-font-family`. Load the typeface, then set the variable. Use the first route you can:
+
+1. **The store's head content block.** Add two `<link rel="preconnect">` hints for the font host,
+   then the font's stylesheet `<link>`, as in
+   [how to add fonts](https://support.storeconnect.com/article/how-to-add-fonts). Then set
+   `--sc-font-family` in custom styles. The pre-publish lint still reports "font not loaded" for a
+   font linked from head content; that warning is expected here, so do not add a second `@import`.
+2. **Custom styles alone**, when you cannot edit head content. Prefer `@font-face` for a font file
+   uploaded to the store's media. An `@import` must be the first rule in custom styles or the
+   browser ignores it. Either way the CSS loads on every page, checkout and payment pages included,
+   and before any cookie consent, which gates Script Blocks only.
+
+```css
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('https://<your-media-host>/brand-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('https://<your-media-host>/brand-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+:root { --sc-font-family: 'Brand Sans', sans-serif; }
+```
+
+A font loaded from a font service, by either route, sends each shopper's IP address to that
+service. Say so to the operator when you propose one; a self-hosted file avoids it.
+
+The store's Content Security Policy is report-only by default. When it is enforced, the default
+`font-src` allows only the store's own host and `data:`, so a font from another host is blocked. If
+a font is blocked, report it. Never change the store's Content Security Policy to make a font load.
+
+Load the weights the theme uses (`--sc-font-normal` 400 and `--sc-font-bold` 600), and keep a
+generic fallback.
 
 ## Border variables
 
@@ -185,11 +206,10 @@ loader and the family assignment, and is replaced in place each time it is set. 
 
 | Variable | Default | Usage |
 |---|---|---|
-| `--sc-container-max-width` | `1700px` | Max width of the `sc-container` family. Tune this rather than overriding every container rule |
 | `--sc-grid-gap` | `var(--sc-spacing-base)` | Gutter for every `sc-*-column` grid |
 | `--sc-header-bg` | `white` | |
 | `--sc-header-color` | `var(--sc-shade-darkest)` | |
-| `--sc-footer-bg` | derived from `primary` at 40% lightness | **Blue by default.** Tracks `--sc-color-primary` automatically |
+| `--sc-footer-bg` | derived from `primary` at 40% lightness | **Blue by default.** Built from the `primary` `-h` and `-s` channels with lightness fixed at 40%, so it follows a rebrand only when those channels are set |
 | `--sc-footer-color` | `white` | |
 | `--sc-menu-link-color-resting` | `currentColor` | |
 | `--sc-menu-link-color-hover` | `hsla(212, 100%, 50%, 1)` | **Hardcoded blue, not derived from primary. Always override** |
@@ -210,9 +230,15 @@ storefront still reads as default StoreConnect:
 
 ```css
 :root {
-  --sc-color-primary: #2D4A2D;          /* footer background derives from this */
-  --sc-color-bonus: #C4622D;
-  --sc-menu-link-color-hover: #2D4A2D;  /* hardcoded blue in the base, does not derive */
+  --sc-color-primary: hsl(120, 24%, 23%);  /* #2D4A2D; the footer background builds from these channels */
+  --sc-color-primary-h: 120deg;
+  --sc-color-primary-s: 24%;
+  --sc-color-primary-l: 23%;
+  --sc-color-bonus: hsl(21, 63%, 47%);     /* #C4622D */
+  --sc-color-bonus-h: 21deg;
+  --sc-color-bonus-s: 63%;
+  --sc-color-bonus-l: 47%;
+  --sc-menu-link-color-hover: #2D4A2D;     /* hardcoded blue in the base, not built from channels */
 }
 ```
 
@@ -299,7 +325,7 @@ Menu modifiers: `.tier1`, `.tier2`, `.tier3` (nesting level), `.dropdown`, `.meg
 
 | Class | Behavior |
 |---|---|
-| `sc-container` | Centered, responsive side padding, max-width `var(--sc-container-max-width)` |
+| `sc-container` | Centered, responsive side padding, max-width `1700px` (the `huge` breakpoint, compiled in; there is no variable for it) |
 | `sc-container-skinny` | Max-width 1400px; 80% width at large and up |
 | `sc-container-spacious` | Adds vertical padding, growing at medium and up |
 | `sc-container-capsule` | Max-width 500px |
@@ -374,7 +400,7 @@ scope a rule to one page type with no template override at all:
 
 ```css
 #SC-pages-home  .SC-Notice     { margin-bottom: var(--sc-spacing-small); }
-#SC-products-show h1           { text-transform: uppercase; line-height: var(--sc-line-height-tight); }
+#SC-products-show h1           { text-transform: uppercase; line-height: 1.2; }
 #SC-categories-show .SC-Grid   { max-width: var(--acme-store-max-width); margin-inline: auto; }
 ```
 
@@ -415,7 +441,7 @@ defect. Treat all of them as failures:
 | unknown theme token | a `--sc-*` name that is not a real token. "It will have no effect" | Use the suggested name, or rename it to your own prefix |
 | dead class selector | a class selector matching nothing in any staged page, article, content block, or theme template, and not a base-theme class | Remove the rule, or add the class to the markup |
 | unused custom property | a property declared but never read via `var()`, and not a theme token | Delete it |
-| font not loaded | a `font-family` with no `@import`, `@font-face`, or link hint | Use the store's fonts input |
+| font not loaded | a `font-family` with no `@import`, `@font-face`, or link hint in custom styles | Load the typeface (see Typography). Expected when the font is linked from head content; do not add a second `@import` |
 | style incoherence | more than 3 distinct font families, or more than 8 distinct hex colors | Consolidate toward the token palette |
 | unsafe html | `<script>`, `<iframe>`, an inline event handler, or a `javascript:` URL in a staged field | Move the script to a Script Block, which is also what the cookie-consent system gates |
 

@@ -599,7 +599,7 @@ acme.low_stock_threshold     5
 ```
 
 Colors and fonts do **not** belong in theme variables. They render as CSS; use the store's custom
-styles and fonts inputs instead.
+styles instead.
 
 ## Store variables are a separate namespace
 

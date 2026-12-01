@@ -10,6 +10,7 @@ Use this map to choose an existing StoreConnect capability before proposing cust
 - **Orders:** Salesforce orders and order items, fulfillment, shipments, tracking, refunds, and configurable order statuses.
 - **Subscriptions and bookings:** recurring products, renewals, bookable sessions, availability, locations, bookings, and attendees.
 - **Promotions:** coupon and automatic promotions, eligibility rules, rewards, scheduling, channel scope, stacking, and usage limits.
+- **Discounts and sale prices:** a price shown on the product with the original struck through, from a discount (scheduled by start and end dates, scoped by store, product, category, brand, price book, membership, or account) or from a price book entry's sale price. A dated sale is records, not code.
 
 Use `storeconnect-salesforce-data` for required object names and relationships. Use current StoreConnect tools or object descriptions rather than relying on a static full schema.
 
@@ -64,6 +65,8 @@ StoreConnect POS supports outlets, registers, shifts, staff, inventory, payments
 ## Before you build anything custom
 
 Search this map first. Reproducing a shipped capability in Liquid or Apex is the most common wasted effort on this platform, and it drifts out of step with the product on every release.
+
+If the map does not settle it, find the feature in the support documentation and the base theme with [standard-first.md](standard-first.md).
 
 For the operating rules that apply to any change — establishing store and
 environment, choosing tools at runtime, using the supported review workflow,

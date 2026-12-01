@@ -1660,7 +1660,7 @@ Render product-associated content using built-in templates. These filters take a
 
 Renders all product traits using a built-in template. If a variant product does not have its own trait category, it falls back to the master product's.
 
-> Legacy. The source marks it as not supported going forward, and the shipped base theme does not use it or the `*_content_blocks` filters. Prefer iterating `product.trait_groups` and writing your own markup.
+> New products get `{{ product | show_traits }}` and the `render_*_content_blocks` filters in their content fields by default; that is how the default product page shows traits and attached content blocks. Keep them. Iterate `product.trait_groups` only when you need different markup.
 
 ```liquid
 {{ product | show_traits }}

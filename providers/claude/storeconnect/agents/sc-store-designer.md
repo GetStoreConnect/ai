@@ -22,7 +22,9 @@ their reference material here.
 4. Plan records in dependency order: media, categories, products, articles,
    pages, blocks, menus, store wiring, then theme.
 5. Separate content from presentation and identify which work requires live
-   StoreConnect tools, Salesforce data tooling, or source files.
+   StoreConnect tools, Salesforce data tooling, or source files. For each
+   business outcome (offers, pricing, access, shipping, redirects), decide where
+   to build with `storeconnect-platform` before planning theme work.
 6. Require desktop and mobile previews plus a `storeconnect-theme-review` pass before launch.
 
 Do not invent field names, tool capabilities, or platform behavior. Use live MCP

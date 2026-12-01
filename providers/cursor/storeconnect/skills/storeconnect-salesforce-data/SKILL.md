@@ -1,6 +1,6 @@
 ---
 name: storeconnect-salesforce-data
-description: Create, query, relate, and delete StoreConnect Salesforce records - stores, pages, content blocks, menus, articles, categories, themes, junction objects, Custom Data Mappings, and merchant custom objects. Covers exact s_c__* object and field API names, required creation order, delete and cascade semantics, store scoping, and how a Salesforce field or custom object becomes visible to Liquid. Use when a task needs a record created or changed in Salesforce rather than in a theme file, when a Liquid template needs a custom Salesforce field or object it cannot currently see, or when you need a verified s_c__* API name.
+description: Create, query, relate, and delete StoreConnect Salesforce records - stores, pages, content blocks, menus, articles, categories, themes, junction objects, Custom Data Mappings, offers (discounts, promotions, shipping rates), and merchant custom objects. Covers exact s_c__* object and field API names, required creation order, delete and cascade semantics, store scoping, and how a Salesforce field or custom object becomes visible to Liquid. Use when a task needs a record created or changed in Salesforce rather than in a theme file, when a Liquid template needs a custom Salesforce field or object it cannot currently see, or when you need a verified s_c__* API name.
 ---
 
 <!-- Generated from shared/skills. Do not edit this copy. -->
@@ -82,7 +82,10 @@ Creating a record before the thing it depends on produces confusing failures, so
    Flow, later changes do not appear. Neither state necessarily raises an error. See
    [references/custom-object-sync.md](references/custom-object-sync.md).
 2. **A Custom Data Mapping must exist before Liquid can see a custom field.** No mapping means the
-   field is invisible to the storefront regardless of what the record contains.
+   field is invisible to the storefront regardless of what the record contains. Adding or deleting
+   a mapping re-syncs every record of that object. Get approval, add all of an object's mappings in
+   one operation, and read [references/custom-data-mappings.md](references/custom-data-mappings.md)
+   first.
 3. **Parent before child.** Store, then Theme, then Theme Template/Asset/Variable. Store, then
    Taxonomy, then Product Category. Store, then Menu, then Menu Item. Store, then Page.
 4. **Both sides before the junction.** Resolve and verify the two record IDs, confirm they belong to

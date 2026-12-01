@@ -42,7 +42,7 @@ Deploying anything you produce here: `storeconnect-sync-deploy`. Liquid syntax, 
 
 ## Decide the mode first
 
-**Override mode (the default, use it unless told otherwise).** Keep the base theme. Create Theme Template records only for the keys you change, plus a `theme-supplement.css` Theme Asset for styling. Everything you do not override keeps working and keeps getting platform updates.
+**Override mode (the default, use it unless told otherwise).** Keep the base theme. Create Theme Template records only for the keys you change, and put CSS in the one channel that fits (see Choose the CSS channel). Everything you do not override keeps working and keeps getting platform updates.
 
 **Full-replacement mode.** Your own layout, page templates, and CSS/JS
 pipeline. Choose this only when the design cannot be reached by overriding,
@@ -54,10 +54,10 @@ The base theme's `SC-`/`sc-` CSS is a reference implementation, not a requiremen
 
 ## Workflow: override one thing
 
-1. **Locate the real template.** Find the base-theme key and read the file. If the change is styling only, stop here and go to step 5 instead: CSS is cheaper than a template override and survives platform updates.
+1. **Locate the real template.** Find the base-theme key and read the file. If the change is styling only, stop here and go to step 5 instead: CSS is cheaper than a template override and survives platform updates. If the base already does the job (the search filters, including the price range, cards, forms), restyle it rather than replacing it.
 2. **Confirm the key exactly**, including the directory (`snippets/menu` is the recursive renderer; `snippets/header/menu` is the header instance; `snippets/account/menu` is account nav; all three files are named `menu.liquid`).
 3. **Copy the base content, then edit it.** Keep the surrounding structure, the `id`/`class` hooks other base CSS and JS bind to, and nested `{% render %}`/`{% component %}` calls you are not deliberately replacing. Reassess every cache block: keep only stable public read-only fragments, include every documented variation axis, and move forms, component containers, checkout or payment content, and customer-specific output outside.
-4. **Create/update one Theme Template record** with that key on the store's theme. Same key = replace; nothing else changes.
+4. **Create/update one Theme Template record** with that key on the store's theme. Same key = replace; nothing else changes. A snippet or shared CSS rule changes every page that renders it, so before changing one for a single product range, follow "Shared files reach every page" in `storeconnect-platform/references/standard-first.md`.
 5. **Or style it instead**, choosing a channel from the table below.
 6. **Deploy, run the supported cache refresh, preview, and verify.** See
    "Verify" below.
@@ -73,7 +73,7 @@ The base theme's `SC-`/`sc-` CSS is a reference implementation, not a requiremen
    record immediately. Confirm it exists with `sc theme list` before trying to
    push templates.
 3. **Export and read the current base theme** so you are working against the deployed version, not a memory of it.
-4. **Set brand tokens first**, before any template work, via the store's custom styles (`:root { --sc-color-primary: #RRGGBB; … }`). Confirm the site looks broadly right with zero template records. Most "new theme" requests end here.
+4. **Set brand tokens first**, before any template work, via the store's custom styles: each brand color as the composite plus its `-h`/`-s`/`-l` channels (`:root { --sc-color-primary: hsl(120deg, 60%, 35%); --sc-color-primary-h: 120deg; --sc-color-primary-s: 60%; --sc-color-primary-l: 35%; }`). Confirm the site looks broadly right with zero template records. Most "new theme" requests end here.
 5. **Add a `theme-supplement.css` Theme Asset** for theme-level CSS that must apply to every store using this theme.
 6. **Override templates only where CSS cannot reach**, in this order: `snippets/header`, `snippets/footer`, `snippets/meta_data`, then block templates, then page templates. Reach for `layouts/theme` last.
 7. **Set behavioral theme variables** for the knobs the base templates already read (per-page counts, image ratio, variant-selector limits). Full list: [references/theme-structure.md](references/theme-structure.md) → "Theme variables".
@@ -89,6 +89,8 @@ The base theme's `SC-`/`sc-` CSS is a reference implementation, not a requiremen
 
 Four channels reach the storefront. They load in this order, so each one overrides the ones above it by ordinary cascade.
 
+Pick one: one store's brand goes in the store's custom styles; CSS that must follow the theme to every store that uses it goes in `theme-supplement.css`.
+
 | Channel | Record | Scope | Use it for |
 |---|---|---|---|
 | Base pack | built-in | every store | never edited |
@@ -98,8 +100,8 @@ Four channels reach the storefront. They load in this order, so each one overrid
 
 Two facts that decide this:
 
-- **Brand color and fonts belong in the store's custom styles.** That channel derives the `-h/-s/-l` HSL triplets the base CSS actually reads from a plain hex value, and it is the only channel that is linted before publish. A bare `font-family` declaration never loads the typeface; use the store's dedicated fonts input, not raw CSS.
-- **`theme-supplement.css` is not linted and does not derive HSL triplets.** Hand-authored token overrides there must set the composite *and* all three `-h`/`-s`/`-l` parts. Details and worked examples: [references/css-system.md](references/css-system.md).
+- **Brand color and fonts belong in the store's custom styles.** It is the only channel that is linted before publish. No channel converts a hex value: write each brand color as the composite plus its `-h`/`-s`/`-l` channels, or components built from the channels keep the default. A bare `font-family` declaration never loads the typeface. Load it from the store's head content block where you can, otherwise in custom styles (`@font-face` for an uploaded file, or `@import` as the first rule), then set `--sc-font-family`. If a font is blocked, report it; never change the store's Content Security Policy to make a font load. See [references/css-system.md](references/css-system.md), Typography.
+- **`theme-supplement.css` is not linted.** Token overrides there follow the same rule: the composite *and* all three `-h`/`-s`/`-l` parts. Details and worked examples: [references/css-system.md](references/css-system.md).
 
 ## Naming rules
 
@@ -143,8 +145,8 @@ Stop and route the work elsewhere when you hit one of these. A theme renders; it
 | Exposing a custom Salesforce field to Liquid | Custom Data Mapping (`storeconnect-salesforce-data`) |
 | Creating/updating records beyond what a `{% form %}` or `{% update %}` supports | `storeconnect-controllers`, then `storeconnect-apex-integration` |
 | A brand-new URL or route | The route table is fixed. Path-based routing through `pages/not_found` (`storeconnect-apex-integration`) |
-| Pricing, tax, inventory, or payment behavior | Salesforce configuration and Apex, never Liquid |
-| Reading another store's or another customer's records | Not possible and not to be attempted; every query is store-scoped and customer-scoped by design |
+| Pricing, sales, offers, shipping cost, tax, inventory, or payment behavior | Salesforce records first (a discount, a promotion, a shipping rate); Apex only when no record does it. Never Liquid |
+| Reading another store's or another customer's records | Never attempted. `{% query %}` is not store-scoped or customer-scoped: filter every query by Store and, for customer data, by the signed-in customer (`storeconnect-liquid`) |
 | Sending email, or any privileged write | Salesforce automation |
 
 ## Verify

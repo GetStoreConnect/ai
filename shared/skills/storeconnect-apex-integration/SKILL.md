@@ -32,6 +32,7 @@ ahead of the render.
 
 | Requirement | Build it as | Where |
 |---|---|---|
+| A sale, coupon, member price, or free shipping, including dated ones; a spend threshold on a store running Promotions v2; or a page only some customers may see | Records: a discount, a promotion, a shipping rate, or an `s_c__Membership_Page__c`. **No code.** Discounts and promotions carry their own dates and scope. Standard promotions have no spend-threshold action. | `storeconnect-salesforce-data` → commerce-objects.md, Promotions and Discounts |
 | Fixed path redirect, alias, or rewrite | An `s_c__Route_Mapping__c` record. **No code.** | Pattern A0 |
 | A dynamic URL space with no record per URL (`/account/<section>/<id>`) | A router in `pages/not_found.liquid`. **Liquid only, GET only.** | Pattern A |
 | Request-time logic on a route the platform already serves — redirect, gate, capture an extra input, outbound call | A Liquid controller | `storeconnect-controllers` |
@@ -53,7 +54,8 @@ Three questions settle almost every case:
 1. **Must the shopper see the result in this response?** Then it cannot be Apex. Use a
    Liquid controller.
 2. **Is the write a field on a record the platform already models?** Then `{% update %}`
-   with a Custom Data Mapping is less code, less risk, and no deploy.
+   with a Custom Data Mapping is less code, less risk, and no deploy. A new mapping re-syncs every
+   record of that object, so get approval first (`storeconnect-salesforce-data`).
 3. **Does the logic have to run inside Salesforce** — because it touches objects the
    storefront cannot write, must survive a browser closing, or must apply to records
    created by Salesforce users too? Then it is Apex.

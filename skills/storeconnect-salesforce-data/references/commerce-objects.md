@@ -19,6 +19,7 @@ Salesforce object it uses the standard object - there is no namespaced replaceme
 - [Orders created by storefront and POS](#orders-created-by-storefront-and-pos)
 - [Contacts who sign in](#contacts-who-sign-in)
 - [Promotions](#promotions)
+- [Discounts](#discounts)
 
 ## Where to look
 
@@ -37,9 +38,9 @@ Salesforce object it uses the standard object - there is no namespaced replaceme
 | Orders and fulfillment | `Order`, `OrderItem`, `s_c__Fulfillment_Item__c`, `s_c__Fulfillment_Category__c`, `s_c__Fulfillment_Station__c`, `s_c__Shipment__c` |
 | Subscriptions | `s_c__Subscription__c`, `s_c__Subscription_Change__c` |
 | Bookings | `s_c__Bookable_Location__c`, `s_c__Product_Bookable_Location__c`, `s_c__Availability__c`, `s_c__Opening_Time__c`, `s_c__Bookable_Event__c`, `s_c__Booking__c`, `s_c__Attendee__c` |
-| Promotions (current) | `s_c__Promotion2__c`, `s_c__Promotion2_Condition__c`, `s_c__Promotion2_Product_Scope__c`, `s_c__Promotion2_Usage__c`, `s_c__Reward__c`, `s_c__Reward_Usage__c` |
-| Promotions (legacy) | `s_c__Promotion__c`, `s_c__Promotion_Action__c`, `s_c__Promotion_Scope__c`, `s_c__Promotion_Credit__c`. Read-only unless the org still configures them. |
-| Discounts | `s_c__Discount__c`, `s_c__Discount_Credit__c` |
+| Promotions v2 | `s_c__Promotion2__c`, `s_c__Promotion2_Condition__c`, `s_c__Promotion2_Product_Scope__c`, `s_c__Promotion2_Usage__c`, `s_c__Reward__c`, `s_c__Reward_Usage__c`. Check which engine the store runs first; see [Promotions](#promotions). |
+| Standard promotions | `s_c__Promotion__c`, `s_c__Promotion_Action__c`, `s_c__Promotion_Scope__c`, `s_c__Promotion_Credit__c`. The web engine unless the store is switched to v2; see [Promotions](#promotions). |
+| Discounts | `s_c__Discount__c`, `s_c__Discount_Credit__c`. Lowers the displayed price, as a price book entry's sale price also does; see [Discounts](#discounts). |
 | Vouchers and credit | `s_c__Voucher__c`, `s_c__Voucher_Log__c`, `s_c__Voucher_Payment__c`, `s_c__Account_Credit__c`, `s_c__Account_Credit_Ledger__c`, `s_c__Account_Points_Ledger__c` |
 | Shipping and delivery | `s_c__Zone__c` (with `s_c__Zone_Country__c`, `s_c__Zone_State__c`, `s_c__Zone_City__c`, `s_c__Zone_Postcode__c`), `s_c__Shipping_Provider__c`, `s_c__Shipping_Rate__c`, `s_c__Shipping_Provider_Product__c`, `s_c__Shipping_Carrier_Product__c`, `s_c__Delivery_Window__c`, `s_c__Product_Delivery_Window__c`, `s_c__Collection_Point__c` |
 | Tax | `s_c__Tax__c`, `s_c__Tax_Group__c`, `s_c__Tax_Tax_Group__c`, `s_c__Product_Tax__c`, `s_c__Product_Tax_Group__c`, `s_c__Tax_Provider__c`, `s_c__Tax_Provider_Log__c` |
@@ -154,10 +155,66 @@ email was sent.
 
 ## Promotions
 
-Configure current promotions (`s_c__Promotion2__c`) from the
+A store runs one promotions engine on the web, set by the store variable `promotions.version`:
+standard promotions (`s_c__Promotion__c`) unless the value is `v2`, then Promotions v2
+(`s_c__Promotion2__c`). The POS runs only Promotions v2. Check the variable before you create
+either. A standard promotion on a store running v2 does nothing anywhere. A Promotions v2 record on a
+store running standard promotions does nothing on the web but is live at the POS. Standard promotions
+always need a code (**Promotion Code** is required); see
+[standard promotions](https://support.storeconnect.com/article/promotions). Changing the variable
+makes existing standard codes stop working, so never change it without asking.
+
+Configure Promotions v2 (`s_c__Promotion2__c`) from the
 [Promotions v2 configuration](https://support.storeconnect.com/article/configure-advanced-promotions)
 and [about Promotions v2](https://support.storeconnect.com/article/advanced-promotions) articles.
 They cover conditions, rewards, product scope, coupon codes, and evaluation order, which comes from
 the **Priority** field rather than from the order records were created in. When writing the records
 directly, leave **Reward Strategy** at the Tiered default or set Stacked: a promotion saved with the
 field explicitly blank never gives a reward.
+
+## Discounts
+
+A discount (`s_c__Discount__c`) lowers the price shown on the product, with the original struck
+through. Use it for sales, clearance, and member pricing. It is not the only struck-through price:
+a price book entry's `s_c__Sale_Price__c` renders the same way. When both apply, the lower price
+wins, and only the price book entry's sale price feeds the storefront's on-sale search filter.
+
+A discount carries its own schedule (`s_c__Starts_At__c`, `s_c__Expires_At__c`, both in UTC), so a
+dated sale needs no automation, theme change, or store variable. Search results, price filters, and
+price sort follow a dated sale up to about 3 hours late, at both the start and the end.
+
+Required fields:
+
+- `s_c__Store_Id__c`. The package rejects a discount without a store.
+- `s_c__Calculation_Type__c`, matched to the amount field, for example `percent` with
+  `s_c__Percent_Discount__c`. A percent field takes 20 for 20%.
+- `s_c__Behaviour_When_Applied__c`: `stack`, `replace`, or `set_price`, with no default. `replace`
+  and `set_price` drop the store's other discounts on the same product. Use `stack` unless asked.
+
+Scope is a set of lookups on the discount (product, category, brand, price book, membership,
+account). The store is required; the other lookups narrow the scope, and a blank one means any.
+Each lookup holds one record, so a discount covers one product, one category, or one brand.
+Several unrelated products need one discount each, or one discount on a category or brand they share.
+A discount on a master product covers its variants. Excluding the master does not exclude them; set
+the exclusion on each variant too.
+
+Traps:
+
+- **A discount with a store and no product, category, or brand reprices the whole catalog.** With
+  `discounted_price` it sets every product in the store to one price.
+- `s_c__Active__c` is false by default.
+- A discount with no start date never applies.
+- The POS applies discounts differently from the web. It ignores a discount's Conditions and the
+  dynamic calculation types, and a category discount covers subcategories on the web only.
+
+Every discount write is a direct, live change with no draft or preview. Follow
+[Rules that apply before any write](../SKILL.md#rules-that-apply-before-any-write), then:
+
+1. Create the discount with `s_c__Active__c` false.
+2. Show the operator the scope (store and every lookup) and the amount, and get approval.
+3. Set it active, then verify one product inside the scope and one outside it.
+4. Roll back by setting `s_c__Active__c` false.
+
+To keep a product out of discounts, add `discounts` to `s_c__Exclude_From_Price_Reductions__c` on
+the product. A price book entry has the same field and can override the product's value. See
+[discounts](https://support.storeconnect.com/article/discounts) for every field and calculation type.

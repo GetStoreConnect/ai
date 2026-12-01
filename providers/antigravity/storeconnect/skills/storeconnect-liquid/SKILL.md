@@ -12,6 +12,8 @@ StoreConnect renders storefront HTML from Liquid templates with commerce Drops
 `{% form %}`, `{% cache %}`, `{% component %}`, `{% paginate %}`, `{% require %}`,
 `{% session %}`, `{% struct %}`, `{% update %}`, `{% debug %}`, `{% timer %}`.
 
+Liquid is for layout, wording, and combining values the Drops already give. Liquid that re-derives a price, availability, or eligibility, or builds a filtered or counted list, is usually a standard feature rebuilt by hand; check `storeconnect-platform/references/standard-first.md` before writing it.
+
 ## Non-negotiable rules
 
 Read these before writing anything. They are the rules that produce broken stores, leaked
