@@ -97,9 +97,11 @@ reset in the [recovery ladder](#recovery-ladder).
 
 Any reset, clear, disconnect, or reassignment that can interrupt trading or
 discard work requires explicit approval after the risk is stated. The risk
-includes the open shift: a disconnect or wipe does not end it, it stays open in
-Salesforce, and the next sign-in starts a new shift. End the shift first when the
-POS allows it. Afterward, verify the register connects and opens on a new shift.
+includes the open shift: a disconnect or wipe does not end it. A synced open
+shift resumes at the next sign-in on that register, and a shift that has not
+synced yet is lost by the wipe. End the shift first when the POS allows it, or
+wait for an unsynced shift to sync. Afterward, verify the register connects and
+opens on the resumed shift, or on a new shift when none was open.
 
 ## Performance and catalog size
 
