@@ -54,8 +54,8 @@ Three questions settle almost every case:
 1. **Must the shopper see the result in this response?** Then it cannot be Apex. Use a
    Liquid controller.
 2. **Is the write a field on a record the platform already models?** Then `{% update %}`
-   with a Custom Data Mapping is less code, less risk, and no deploy. A new mapping re-syncs every
-   record of that object, so get approval first (`storeconnect-salesforce-data`).
+   with a Custom Data Mapping is less code and no deploy. A new mapping re-syncs the whole object:
+   see `storeconnect-salesforce-data/references/custom-data-mappings.md` before adding one.
 3. **Does the logic have to run inside Salesforce** — because it touches objects the
    storefront cannot write, must survive a browser closing, or must apply to records
    created by Salesforce users too? Then it is Apex.

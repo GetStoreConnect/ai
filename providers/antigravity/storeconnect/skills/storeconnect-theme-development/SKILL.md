@@ -44,7 +44,7 @@ Deploying anything you produce here: `storeconnect-sync-deploy`. Liquid syntax, 
 
 ## Decide the mode first
 
-**Override mode (the default, use it unless told otherwise).** Keep the base theme. Create Theme Template records only for the keys you change, and put CSS in the one channel that fits (see Choose the CSS channel). Everything you do not override keeps working and keeps getting platform updates.
+**Override mode (the default, use it unless told otherwise).** Keep the base theme. Create Theme Template records only for the keys you change, and put each CSS rule in the channel that fits it (see Choose the CSS channel). Everything you do not override keeps working and keeps getting platform updates.
 
 **Full-replacement mode.** Your own layout, page templates, and CSS/JS
 pipeline. Choose this only when the design cannot be reached by overriding,
@@ -91,7 +91,7 @@ The base theme's `SC-`/`sc-` CSS is a reference implementation, not a requiremen
 
 Four channels reach the storefront. They load in this order, so each one overrides the ones above it by ordinary cascade.
 
-Pick one: one store's brand goes in the store's custom styles; CSS that must follow the theme to every store that uses it goes in `theme-supplement.css`.
+Put each rule in one channel, not several. A store's own brand tokens go in that store's custom styles. CSS every store on the theme needs goes in `theme-supplement.css`. Page-scoped CSS goes in a Style Block. Custom styles are inlined into every page, while `theme-supplement.css` is a cacheable stylesheet, so keep custom styles to tokens and a few rules.
 
 | Channel | Record | Scope | Use it for |
 |---|---|---|---|

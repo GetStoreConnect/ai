@@ -83,9 +83,8 @@ Creating a record before the thing it depends on produces confusing failures, so
    [references/custom-object-sync.md](references/custom-object-sync.md).
 2. **A Custom Data Mapping must exist before Liquid can see a custom field.** No mapping means the
    field is invisible to the storefront regardless of what the record contains. Adding or deleting
-   a mapping re-syncs every record of that object. Get approval, add all of an object's mappings in
-   one operation, and read [references/custom-data-mappings.md](references/custom-data-mappings.md)
-   first.
+   a mapping re-syncs the whole object: read
+   [references/custom-data-mappings.md](references/custom-data-mappings.md) before you add one.
 3. **Parent before child.** Store, then Theme, then Theme Template/Asset/Variable. Store, then
    Taxonomy, then Product Category. Store, then Menu, then Menu Item. Store, then Page.
 4. **Both sides before the junction.** Resolve and verify the two record IDs, confirm they belong to
