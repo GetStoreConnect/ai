@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "storeconnect",
-  "version": "0.9.18",
+  "version": "0.9.19",
   "description": "Build and operate a StoreConnect store - Liquid themes, storefront content, catalog, POS, and Salesforce-native data workflows",
   "author": {
     "name": "Client Success",

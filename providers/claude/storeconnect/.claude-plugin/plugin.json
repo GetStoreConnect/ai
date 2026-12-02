@@ -1,7 +1,7 @@
 {
   "name": "storeconnect",
   "displayName": "StoreConnect Agent Skills",
-  "version": "0.9.18",
+  "version": "0.9.19",
   "description": "Portable skills and specialist agents for building, reviewing, and operating StoreConnect storefronts and point of sale (POS).",
   "author": {
     "name": "Client Success",
@@ -21,7 +21,7 @@
     "point-of-sale",
     "storefront"
   ],
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://support.storeconnect.com/ai",
   "supportUrl": "https://support.storeconnect.com",
   "privacyPolicyUrl": "https://storeconnect.com/privacy-policy",

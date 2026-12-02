@@ -49,9 +49,9 @@ const PROVIDERS = {
     packageRoot: "providers/claude/storeconnect",
     skillRoot: "providers/claude/storeconnect/skills",
     manifest: "providers/claude/storeconnect/.claude-plugin/plugin.json",
-    // `assets` holds the icon for the Anthropic directory listing, which the
-    // directory reads from a file inside the plugin rather than a hosted URL.
-    entries: [".claude-plugin", ".mcp.json", "LICENSE", "README.md", "agents", "assets", "commands", "skills"],
+    // `.claude-plugin` also holds icon.png, the Anthropic directory listing
+    // icon, which the directory reads from that exact path inside the plugin.
+    entries: [".claude-plugin", ".mcp.json", "LICENSE", "README.md", "agents", "commands", "skills"],
     agents: EXPECTED_AGENTS.map((name) => `${name}.md`),
     commands: EXPECTED_COMMANDS.map((name) => `${name}.md`),
   },
@@ -724,9 +724,9 @@ function validateProviderManifestShape(providerName, manifest, filePath) {
         addFinding(filePath, `${field} must be an https:// URL, found ${JSON.stringify(value)}`);
       }
     }
-    requireExactString(manifest, "icon", "./assets/icon.png", filePath);
+    requireExactString(manifest, "icon", "./.claude-plugin/icon.png", filePath);
     const claudeRoot = path.dirname(path.dirname(filePath));
-    validateListingIcon(`${claudeRoot}/assets/icon.png`, filePath);
+    validateListingIcon(`${claudeRoot}/.claude-plugin/icon.png`, filePath);
   } else if (providerName === "codex") {
     assertExactKeys(manifest, [...common, "skills", "mcpServers", "interface"], filePath, "Codex manifest");
     validateAuthorShape(manifest.author, filePath, true);
@@ -1747,7 +1747,8 @@ for (const [providerName, provider] of Object.entries(PROVIDERS)) {
 for (const [providerName, provider] of Object.entries(PROVIDERS)) {
   assertExactEntries(provider.packageRoot, provider.entries);
   if (provider.manifest?.includes("/.claude-plugin/")) {
-    assertExactEntries(path.dirname(provider.manifest), ["plugin.json"]);
+    // The Anthropic directory reads the listing icon from .claude-plugin/icon.png.
+    assertExactEntries(path.dirname(provider.manifest), ["icon.png", "plugin.json"]);
   }
   if (provider.manifest?.includes("/.codex-plugin/")) {
     assertExactEntries(path.dirname(provider.manifest), ["plugin.json"]);
