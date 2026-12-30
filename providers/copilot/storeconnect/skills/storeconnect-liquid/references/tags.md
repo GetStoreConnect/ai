@@ -635,7 +635,7 @@ Runs before page rendering. Use for data preparation, validation, and actions.
 
 ```liquid
 {% before %}
-  {% params product_id: current_request.params.id %}
+  {% assign product_id = current_request.params.id %}
   {% action "cart.add", product_identifier: product_id, quantity: 1 %}
 {% endbefore %}
 ```
@@ -666,11 +666,16 @@ built. `{% api %}` is forced to async here, so no `response` object exists insid
 ### Action Tags (inside phases)
 
 #### `params`
-Sets controller parameters consumed by the standard action.
+Sets values that templates read back as `current_request.params.<name>`. It does not change the
+submitted values the platform action processes, so it cannot correct a quantity, price, or
+address. To stop an unwanted value, check it in `before` and `{% redirect %}`.
 ```liquid
-{% params product_id: current_request.params.id, quantity: 1 %}
+{%- assign view = current_request.params.view | default: "grid" -%}
+{% params view: view %}
 ```
-Validate anything sourced from `current_request.params` before you pass it on.
+The new value is readable once the phase block ends, not inside the block that sets it. Filters
+in an option value are ignored, so apply them with `{% assign %}` first. Validate anything
+sourced from `current_request.params` before you pass it on.
 
 #### `variables`
 Sets variables that become available as top-level names in every subsequent template render for this request, including snippets.
