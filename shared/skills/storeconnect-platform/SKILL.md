@@ -51,6 +51,7 @@ Match the task in front of you to a row and load that skill. Decide from this ta
 | A template renders blank or wrong, or a page is slow, and you need to instrument it, cache a fragment, or cut queries | `storeconnect-debug-performance` |
 | You were asked to review, audit, or health-check a theme or storefront and will change nothing | `storeconnect-theme-review` |
 | You need a StoreConnect Salesforce object or field API name, a junction relationship, correct store scoping, or to expose a custom field or object to Liquid | `storeconnect-salesforce-data` |
+| Loading or migrating a product catalog: more than a few dozen products, or product ranges with size or color variants | `storeconnect-salesforce-data` |
 | You are about to push theme files, assets, CSS, translations, content blocks, or store configuration to a store | `storeconnect-sync-deploy` |
 | The requirement can only be met with org-side code — invocable Apex behind a Flow, a bulk-safe trigger, a Named Credential callout, or an Apex deployment | `storeconnect-apex-integration` |
 | Standing up or fixing point-of-sale configuration — outlets, registers, shifts, staff access, POS payment methods, fulfillment routing, device sync, printers | `storeconnect-pos-setup` |
@@ -135,6 +136,18 @@ Inspect live tool names and schemas at runtime. Never reconstruct a tool call fr
   schema explicitly authorize them.
 - Never probe for hidden tools, copy a static capability catalog, or construct
   raw service requests.
+- Choose by volume as well as capability. The connected StoreConnect tools
+  create one product or variant per call, and everything stays in one draft
+  until a person approves it. Before creating products, count what the source
+  has, including every size and color. For more than a few dozen products, or
+  ranges with many variants, tell the operator the count and recommend a
+  Salesforce-side catalog load (`storeconnect-salesforce-data`). Keep the
+  connected tools for categories, pages, menus, media, and the theme.
+- List the existing products before creating any. Products are shared across
+  the org, so the catalog may already hold the range you are about to create.
+- Never discard a draft without approval. Discarding throws away everything
+  staged in it. Tell the operator how many records it holds and what they are,
+  and wait.
 
 ## Write boundary and approval gate
 

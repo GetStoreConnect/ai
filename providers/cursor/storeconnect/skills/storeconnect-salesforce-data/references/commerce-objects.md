@@ -13,6 +13,7 @@ Salesforce object it uses the standard object - there is no namespaced replaceme
 - [Where to look](#where-to-look)
 - [Rules that apply across all of these](#rules-that-apply-across-all-of-these)
 - [Why a product does not show on the storefront](#why-a-product-does-not-show-on-the-storefront)
+- [Load a catalog in bulk](#load-a-catalog-in-bulk)
 - [Media import](#media-import)
 - [Stock](#stock)
 - [Tax exemption](#tax-exemption)
@@ -103,6 +104,34 @@ before suspecting sync, and treat a working preview link as proof of sync, not o
 A master with variants is buyable only while at least one variant passes. For the merchant-facing
 steps, see
 [minimum requirements for product visibility](https://support.storeconnect.com/article/product-listing-minimum-requirements).
+
+## Load a catalog in bulk
+
+The connected StoreConnect tools create one product or variant per call, so a large catalog, or a
+range with many variants, loads better in Salesforce. Agree the route and the record count with the
+operator first, and load into a sandbox before production.
+
+- **Product Uploader.** The merchant steps are in
+  [Upload and update multiple products via CSV](https://support.storeconnect.com/article/product-uploader).
+  One file holds up to 10,000 rows and 1 MB, so split a larger catalog. Each row is one `Product2`
+  and can map up to five of each related record: price book entries, category assignments, variant
+  links, and media. When a row prices a product in a custom price book, the uploader adds the
+  standard price book entry for you.
+- **A variant is a product of its own.** It gets its own `Product2` row, linked to its master by a
+  `s_c__Product_Variant__c` record (`s_c__Master_Product_Id__c`, `s_c__Variant_Product_Id__c`). In the
+  uploader, a variant row names its master by product name, so the five-per-row limit is per variant
+  row, not per master. A product is either a master or a variant, never both, and a variant has one
+  master; Salesforce rejects a link that breaks either rule.
+- **Set the flags in the same load.** **Is Master** defaults to checked, so clear it on every
+  variant. **Active** and **Available On** are not set for you (see the list above). **Variant
+  Type** (`s_c__Variant_Type__c`) is a restricted picklist; describe it in the target org for the
+  allowed values.
+- **Price every variant.** A variant needs its own active price book entry in the store's price
+  book, and a master with variants is buyable only while at least one variant is.
+- **Load order** for Data Loader or the Salesforce CLI: products (masters and variants), the standard
+  price book entries, the store's price book entries, the variant links, category assignments on the
+  masters, then media. Publish the categories before you load the products. The load cannot find a
+  category that is still in a draft.
 
 ## Media import
 
